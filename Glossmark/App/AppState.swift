@@ -10,6 +10,7 @@ final class AppState {
     let kindle = KindleWindowTracker()
     let pipeline: PagePipeline
     let speech = SpeechService()
+    let query: QueryCoordinator
     /// Son push-to-talk sorusu (M3'te QueryCoordinator'a gider).
     private(set) var lastQuestion: String?
     @ObservationIgnored private(set) var overlay: OverlayController!
@@ -21,7 +22,8 @@ final class AppState {
 
     init() {
         pipeline = PagePipeline(tracker: kindle)
-        overlay = OverlayController(pipeline: pipeline)
+        query = QueryCoordinator(pipeline: pipeline)
+        overlay = OverlayController(pipeline: pipeline, query: query)
     }
 
     var pageMenuTitle: String? {
@@ -71,6 +73,7 @@ final class AppState {
     func pushToTalkDown() {
         permissions.refresh()
         lastQuestion = nil
+        query.clear()
         guard canListen else {
             speech.reset()
             return
@@ -85,6 +88,7 @@ final class AppState {
         guard speech.isActive else { return }
         let text = await speech.stop()
         lastQuestion = text.isEmpty ? nil : text
+        if let q = lastQuestion { query.ask(q) }
         // Transkript loglanmaz; sadece uzunluğu.
         Self.log.info("question captured: \(text.count) chars")
     }

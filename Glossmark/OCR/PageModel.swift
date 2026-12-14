@@ -64,7 +64,9 @@ extension PageModel {
             let text = line.text
             let small = line.box.height < medianHeight * 0.8
             if line.box.midY > 0.85, small || matchesFooter(text) { return .footer }
-            if i == 0, line.box.midY < 0.12, small || isUppercaseTitle(text) { return .header }
+            // Üstteki küçük yazılar başlıktır. Kindle araç çubuğu (fare üste gelince açılır) da
+            // buraya düşer; ana metne karışıp sahte "sayfa değişti" üretmez.
+            if line.box.midY < 0.12, small || (i == 0 && isUppercaseTitle(text)) { return .header }
             return .body
         }
 
@@ -86,7 +88,8 @@ extension PageModel {
         let normalizedBody = TextNormalizer.normalize(body.map(\.text).joined(separator: " "))
         let hash = SHA256.hash(data: Data(normalizedBody.utf8)).map { String(format: "%02x", $0) }.joined()
 
-        let title = lines.first { $0.role == .header }?.text
+        let headers = lines.filter { $0.role == .header }
+        let title = headers.first { isUppercaseTitle($0.text) }?.text ?? headers.first?.text
         let footerText = lines.filter { $0.role == .footer }.map(\.text).joined(separator: " ")
         let pageNumber = parsePageNumber(footerText)
 
