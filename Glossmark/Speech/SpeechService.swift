@@ -23,6 +23,8 @@ final class SpeechService {
 
     private(set) var state: State = .idle
     private(set) var transcript = ""
+    /// 0–1 arası ses şiddeti (çentikteki küçük dalga için).
+    private(set) var level: Float = 0
 
     @ObservationIgnored private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     @ObservationIgnored private let engine = AVAudioEngine()
@@ -62,7 +64,11 @@ final class SpeechService {
         // Bu iki geri çağrı arka plan iş parçacıklarında çalışır. MainActor metodunun içinde
         // yazılırsa Swift 6 onları MainActor'a ait sayar ve çalışma anında uygulamayı durdurur.
         // Bu yüzden nonisolated yardımcılarla kurulurlar.
-        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.makeTapBlock(request))
+        input.installTap(onBus: 0, bufferSize: 1024, format: format,
+                         block: Self.makeTapBlock(request, onLevel: Self.makeLevelHandler { [weak self] l in
+                             guard let self, self.state == .listening else { return }
+                             self.level = self.level * 0.6 + l * 0.4
+                         }))
         task = recognizer.recognitionTask(with: request, resultHandler: Self.makeResultHandler { [weak self] text, isFinal, failed in
             self?.handle(text: text, isFinal: isFinal, failed: failed)
         })
@@ -109,9 +115,28 @@ final class SpeechService {
         state = .idle
     }
 
-    private nonisolated static func makeTapBlock(_ request: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
+    private nonisolated static func makeTapBlock(
+        _ request: SFSpeechAudioBufferRecognitionRequest, onLevel: @escaping @Sendable (Float) -> Void
+    ) -> AVAudioNodeTapBlock {
         nonisolated(unsafe) let request = request
-        return { buffer, _ in request.append(buffer) }
+        return { buffer, _ in
+            request.append(buffer)
+            onLevel(Self.rmsLevel(buffer))
+        }
+    }
+
+    private nonisolated static func makeLevelHandler(_ deliver: @escaping @MainActor (Float) -> Void) -> @Sendable (Float) -> Void {
+        { level in Task { @MainActor in deliver(level) } }
+    }
+
+    /// RMS → 0–1 (yaklaşık -50…-10 dB aralığı).
+    nonisolated static func rmsLevel(_ buffer: AVAudioPCMBuffer) -> Float {
+        guard let data = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return 0 }
+        var sum: Float = 0
+        for i in 0..<Int(buffer.frameLength) { sum += data[i] * data[i] }
+        let rms = sqrt(sum / Float(buffer.frameLength))
+        let db = 20 * log10(max(rms, 1e-6))
+        return min(1, max(0, (db + 50) / 40))
     }
 
     private nonisolated static func makeResultHandler(
@@ -140,6 +165,7 @@ final class SpeechService {
     }
 
     private func teardown() {
+        level = 0
         if engine.isRunning { engine.stop() }
         engine.inputNode.removeTap(onBus: 0)
         task?.cancel()

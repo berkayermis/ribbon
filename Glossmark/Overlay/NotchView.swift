@@ -1,99 +1,108 @@
 import SwiftUI
 
-/// Çentik panelinin içeriği. Kapalıyken çentik gibi görünür, iki yanında küçük durum göstergesi vardır.
+/// Çentik panelinin içeriği. Panel sabit; siyah şekil duruma göre yay animasyonuyla büyür.
 struct NotchView: View {
     @Bindable var model: NotchModel
     @Bindable var state: AppState
     var showOnboarding: () -> Void
 
-    private var cornerRadius: CGFloat { model.isExpanded ? 20 : 10 }
+    private var cornerRadius: CGFloat {
+        model.isExpanded ? 20 : (model.voiceMode != .none ? 14 : 10)
+    }
+
+    private var earWidth: CGFloat {
+        model.voiceMode != .none ? NotchModel.voiceEarWidth : NotchModel.earWidth
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
             NotchShape(bottomRadius: cornerRadius)
                 .fill(.black)
+                .frame(width: model.shapeSize.width, height: model.shapeSize.height)
 
             VStack(spacing: 0) {
-                collapsedBar
-                    .frame(height: model.notchSize.height)
+                topBar
+                    .frame(width: model.shapeSize.width, height: model.notchSize.height)
                 if model.voiceMode != .none {
-                    voiceContent
-                        .transition(.opacity)
+                    voiceRow
+                        .frame(width: model.shapeSize.width - 28, height: NotchModel.voiceRowHeight - 4)
+                        .transition(.opacity.combined(with: .offset(y: -4)))
                 } else if model.isExpanded {
                     expandedContent
+                        .frame(width: model.shapeSize.width,
+                               height: model.shapeSize.height - model.notchSize.height)
                         .transition(.opacity)
                 }
             }
+            .frame(width: model.shapeSize.width, height: model.shapeSize.height, alignment: .top)
+            .clipped()
         }
-        .foregroundStyle(.white)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .foregroundStyle(.white)
         .ignoresSafeArea()
     }
 
-    // MARK: Kapalı
+    // MARK: Üst şerit (çentiğin iki yanı)
 
-    private var collapsedBar: some View {
+    private var topBar: some View {
         HStack(spacing: 0) {
-            Image(systemName: "text.magnifyingglass")
-                .font(.system(size: 11, weight: .semibold))
-                .frame(width: NotchController.earWidth)
-            Spacer(minLength: model.notchSize.width)
-            Circle()
-                .fill(statusColor)
-                .frame(width: 7, height: 7)
-                .frame(width: NotchController.earWidth)
+            Group {
+                if model.voiceMode == .listening {
+                    MiniWaveform(level: state.speech.level)
+                } else if model.voiceMode == .result {
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.85))
+                } else {
+                    Image(systemName: "text.magnifyingglass")
+                        .font(.system(size: 11, weight: .semibold))
+                }
+            }
+            .frame(width: earWidth)
+            Spacer(minLength: 0)
+            Group {
+                if model.voiceMode == .listening {
+                    BreathingDot(color: Color(red: 1, green: 0.42, blue: 0.38))
+                } else {
+                    Circle().fill(statusColor).frame(width: 6, height: 6)
+                }
+            }
+            .frame(width: earWidth)
         }
     }
 
     private var statusColor: Color {
         if !state.permissions.allRequiredGranted || state.claudeHealth?.isOK == false { return .orange }
-        return state.kindle.isFound ? .green : Color.white.opacity(0.35)
+        return state.kindle.isFound ? .green.opacity(0.85) : Color.white.opacity(0.3)
     }
 
-    // MARK: Dinleme (M2)
+    // MARK: Dinleme satırı
 
-    private var voiceContent: some View {
-        HStack(spacing: 12) {
-            Image(systemName: voiceIcon)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(voiceColor)
-                .symbolEffect(.pulse, isActive: model.voiceMode == .listening)
-                .frame(width: 22)
-            Text(voiceText)
-                .font(.system(size: 14, weight: model.voiceMode == .result ? .semibold : .regular))
-                .foregroundStyle(state.speech.transcript.isEmpty && model.voiceMode == .listening
-                                 ? Color.white.opacity(0.55) : .white)
-                .lineLimit(2)
-                .truncationMode(.head)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 22)
-        .padding(.bottom, 10)
-        .frame(maxHeight: .infinity)
+    private var voiceRow: some View {
+        Text(voiceText)
+            .font(.system(size: 12, weight: model.voiceMode == .result ? .medium : .regular))
+            .foregroundStyle(.white.opacity(voiceTextIsPlaceholder ? 0.45 : 0.88))
+            .lineLimit(1)
+            .truncationMode(.head)
+            .frame(maxWidth: .infinity)
+            .contentTransition(.opacity)
+            .animation(.easeOut(duration: 0.15), value: voiceText)
     }
 
-    private var voiceIcon: String {
-        if case .error = state.speech.state { return "exclamationmark.triangle.fill" }
-        if !state.canListen { return "mic.slash.fill" }
-        return model.voiceMode == .result ? "questionmark.bubble.fill" : "mic.fill"
-    }
-
-    private var voiceColor: Color {
-        if case .error = state.speech.state { return .orange }
-        if !state.canListen { return .orange }
-        return model.voiceMode == .result ? .white : .red
+    private var voiceTextIsPlaceholder: Bool {
+        model.voiceMode == .listening && state.speech.transcript.isEmpty && state.canListen
     }
 
     private var voiceText: String {
-        if !state.canListen { return "Mikrofon ve konuşma tanıma izni gerekli (Kurulum)" }
+        if !state.canListen { return "Mikrofon izni gerekli" }
         if case .error(let message) = state.speech.state { return message }
         switch model.voiceMode {
         case .result: return state.lastQuestion ?? ""
-        default: return state.speech.transcript.isEmpty ? "Dinliyorum…" : state.speech.transcript
+        default: return state.speech.transcript.isEmpty ? "Dinliyorum" : state.speech.transcript
         }
     }
 
-    // MARK: Açık
+    // MARK: Fareyle açılan durum paneli
 
     private var expandedContent: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -109,7 +118,7 @@ struct NotchView: View {
 
             Spacer(minLength: 0)
 
-            HStack(spacing: 14) {
+            HStack(spacing: 10) {
                 NotchButton("Kurulum", systemImage: "gearshape", action: showOnboarding)
                 NotchButton(state.showsDebugBoxes ? "Kutuları gizle" : "Kutuları göster",
                             systemImage: "square.dashed") {
@@ -120,8 +129,45 @@ struct NotchView: View {
             }
         }
         .padding(.horizontal, 22)
-        .padding(.top, 10)
+        .padding(.top, 8)
         .padding(.bottom, 14)
+    }
+}
+
+/// Sesin şiddetine göre hafifçe oynayan üç küçük çubuk.
+private struct MiniWaveform: View {
+    var level: Float
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            HStack(spacing: 2.5) {
+                ForEach(0..<3, id: \.self) { i in
+                    let wobble = 0.5 + 0.5 * sin(t * 7 + Double(i) * 1.7)
+                    let amp = CGFloat(min(1, max(0.12, level * 1.6)))
+                    Capsule()
+                        .fill(.white.opacity(0.85))
+                        .frame(width: 2.5, height: 3 + 9 * amp * CGFloat(0.55 + 0.45 * wobble))
+                }
+            }
+        }
+    }
+}
+
+/// Yavaşça nefes alan küçük nokta.
+private struct BreathingDot: View {
+    var color: Color
+    @State private var on = false
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 6, height: 6)
+            .opacity(on ? 1 : 0.35)
+            .scaleEffect(on ? 1 : 0.8)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { on = true }
+            }
     }
 }
 

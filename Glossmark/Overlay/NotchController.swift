@@ -2,31 +2,56 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// Çentik paneli: MacBook ekranının çentiğine oturan, fareyle üstüne gelince açılan siyah panel.
-/// Glossmark'ın tek arayüzü budur. Dock ve menü çubuğu ikonu yoktur.
+/// Çentik paneli durumu. Şekil boyutu bu duruma göre SwiftUI içinde yay animasyonuyla değişir.
 @MainActor @Observable
 final class NotchModel {
     enum VoiceMode: Equatable { case none, listening, result }
     var isExpanded = false
     var voiceMode: VoiceMode = .none
-    /// Çentiğin gerçek boyutu (nokta). Panel çizimi bunu kullanır.
+    /// Çentiğin gerçek boyutu (nokta).
     var notchSize = CGSize(width: 200, height: 32)
+
+    static let earWidth: CGFloat = 26
+    static let voiceEarWidth: CGFloat = 34
+    static let voiceRowHeight: CGFloat = 30
+    static let expandedSize = CGSize(width: 460, height: 170)
+
+    /// Siyah şeklin şu anki boyutu.
+    var shapeSize: CGSize {
+        if voiceMode != .none {
+            return CGSize(width: notchSize.width + 2 * Self.voiceEarWidth,
+                          height: notchSize.height + Self.voiceRowHeight)
+        }
+        if isExpanded {
+            return CGSize(width: max(Self.expandedSize.width, notchSize.width + 2 * Self.earWidth),
+                          height: notchSize.height + Self.expandedSize.height)
+        }
+        return CGSize(width: notchSize.width + 2 * Self.earWidth, height: notchSize.height)
+    }
+
+    /// Panelin sabit boyutu: en büyük durum sığar.
+    var panelSize: CGSize {
+        CGSize(width: max(Self.expandedSize.width, notchSize.width + 2 * Self.voiceEarWidth) + 20,
+               height: notchSize.height + max(Self.expandedSize.height, Self.voiceRowHeight) + 10)
+    }
 }
 
+/// Çentik paneli: MacBook ekranının çentiğine oturan siyah şekil. Glossmark'ın tek arayüzü.
+///
+/// Panel sabit boyutludur ve şeffaftır. Sadece siyah şeklin üstündeyken fareyi alır; geri kalan
+/// alanda tıklamalar alttaki pencerelere geçer (`ignoresMouseEvents` fare konumuna göre açılıp kapanır).
 @MainActor
 final class NotchController {
-    /// Çentiğin iki yanında, durum göstergesi için açılan kulak genişliği.
-    static let earWidth: CGFloat = 26
-    static let expandedSize = CGSize(width: 460, height: 170)
-    static let voiceSize = CGSize(width: 520, height: 64)
-    /// Sonuç transkripti bu süre görünür kalır (M4'te yerini kart alır).
-    static let resultDuration: Duration = .seconds(4)
+    static let resultDuration: Duration = .milliseconds(1800)
+    static let spring = Animation.spring(response: 0.42, dampingFraction: 0.86)
 
     let model = NotchModel()
     private let state: AppState
     private let showOnboarding: () -> Void
     private var panel: NotchPanel?
     private var collapseTask: Task<Void, Never>?
+    private var voiceTask: Task<Void, Never>?
+    private var monitors: [Any] = []
     private var screenObserver: NSObjectProtocol?
 
     init(state: AppState, showOnboarding: @escaping () -> Void) {
@@ -40,6 +65,16 @@ final class NotchController {
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.rebuild() }
+        }
+        // Fare hareketi izleme izin gerektirmez (sadece klavye olayları gerektirir).
+        let handler: (NSEvent) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated { self?.mouseMoved() }
+        }
+        if let g = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged], handler: handler) {
+            monitors.append(g)
+        }
+        if let l = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved], handler: { e in handler(e); return e }) {
+            monitors.append(l)
         }
     }
 
@@ -62,12 +97,9 @@ final class NotchController {
         if panel == nil {
             let root = NotchView(model: model, state: state,
                                  showOnboarding: { [weak self] in self?.showOnboarding() })
-            let panel = NotchPanel()
-            let host = NotchHostingView(rootView: root)
-            // SwiftUI pencere boyutuna karışmasın: boyutu sadece setExpanded animasyonu belirler.
-            // (Aksi hâlde iki taraf aynı anda boyut değiştirir ve AppKit NSGenericException fırlatır.)
+            let host = FirstMouseHostingView(rootView: root)
             host.sizingOptions = []
-            host.onHoverChange = { [weak self] inside in self?.hoverChanged(inside) }
+            let panel = NotchPanel()
             let container = NSView()
             host.frame = container.bounds
             host.autoresizingMask = [.width, .height]
@@ -75,38 +107,54 @@ final class NotchController {
             panel.contentView = container
             self.panel = panel
         }
-        model.isExpanded = false
-        panel?.setFrame(frame(expanded: false, on: screen), display: true)
+        let size = model.panelSize
+        panel?.setFrame(NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height,
+                               width: size.width, height: size.height), display: true)
+        panel?.ignoresMouseEvents = true
         panel?.orderFrontRegardless()
     }
 
-    private func frame(expanded: Bool, on screen: NSScreen) -> NSRect {
-        let size = model.voiceMode != .none
-            ? CGSize(width: max(Self.voiceSize.width, model.notchSize.width + 2 * Self.earWidth),
-                     height: model.notchSize.height + Self.voiceSize.height)
-            : expanded
-            ? CGSize(width: max(Self.expandedSize.width, model.notchSize.width + 2 * Self.earWidth),
-                     height: model.notchSize.height + Self.expandedSize.height)
-            : CGSize(width: model.notchSize.width + 2 * Self.earWidth, height: model.notchSize.height)
-        // AppKit koordinatı: orijin ana ekranın sol altı. Panel ekranın üst kenarına yapışık.
-        return NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height,
-                      width: size.width, height: size.height)
+    /// Siyah şeklin ekran (AppKit) koordinatındaki dikdörtgeni.
+    private func shapeRect() -> NSRect? {
+        guard let screen = Self.notchScreen() else { return nil }
+        let s = model.shapeSize
+        return NSRect(x: screen.frame.midX - s.width / 2, y: screen.frame.maxY - s.height,
+                      width: s.width, height: s.height)
     }
 
-    /// Push-to-talk göstergesi: dinlerken ve sonuçta çentik genişler.
+    private func mouseMoved() {
+        guard let panel, let rect = shapeRect() else { return }
+        let inside = rect.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
+        panel.ignoresMouseEvents = !inside
+
+        guard model.voiceMode == .none else { return }
+        if inside {
+            collapseTask?.cancel()
+            collapseTask = nil
+            if !model.isExpanded { setExpanded(true) }
+        } else if model.isExpanded, collapseTask == nil {
+            collapseTask = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(300))
+                guard let self, !Task.isCancelled else { return }
+                self.collapseTask = nil
+                if let r = self.shapeRect(), !r.contains(NSEvent.mouseLocation) { self.setExpanded(false) }
+            }
+        }
+    }
+
+    private func setExpanded(_ expanded: Bool) {
+        if expanded { state.permissions.refresh() }
+        withAnimation(Self.spring) { model.isExpanded = expanded }
+    }
+
+    /// Push-to-talk göstergesi. Panel boyutu değişmez; sadece şekil yumuşakça büyür.
     func setVoiceMode(_ mode: NotchModel.VoiceMode) {
         voiceTask?.cancel()
         collapseTask?.cancel()
-        guard let panel, let screen = Self.notchScreen() else { return }
-        withAnimation(.easeInOut(duration: 0.2)) {
-            model.voiceMode = mode
+        collapseTask = nil
+        withAnimation(Self.spring) {
             model.isExpanded = false
-        }
-        let target = frame(expanded: false, on: screen)
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.2
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            panel.animator().setFrame(target, display: true)
+            model.voiceMode = mode
         }
         if mode == .result {
             voiceTask = Task { [weak self] in
@@ -115,35 +163,6 @@ final class NotchController {
                 self?.setVoiceMode(.none)
             }
         }
-    }
-
-    private var voiceTask: Task<Void, Never>?
-
-    private func hoverChanged(_ inside: Bool) {
-        // Dinleme sırasında fare paneli değiştirmesin.
-        guard model.voiceMode == .none else { return }
-        collapseTask?.cancel()
-        if inside {
-            setExpanded(true)
-        } else {
-            collapseTask = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(350))
-                guard !Task.isCancelled else { return }
-                self?.setExpanded(false)
-            }
-        }
-    }
-
-    private func setExpanded(_ expanded: Bool) {
-        guard let panel, let screen = Self.notchScreen(), model.isExpanded != expanded else { return }
-        if expanded { state.permissions.refresh() }
-        let target = frame(expanded: expanded, on: screen)
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.22
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            panel.animator().setFrame(target, display: true)
-        }
-        withAnimation(.easeInOut(duration: 0.22)) { model.isExpanded = expanded }
     }
 }
 
@@ -160,28 +179,14 @@ final class NotchPanel: NSPanel {
         hasShadow = false
         isMovable = false
         hidesOnDeactivate = false
+        sharingType = .none
     }
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
 
-/// Fare girip çıkışını her zaman (pencere odakta değilken de) bildirir. İlk tıklamayı kabul eder.
-final class NotchHostingView<Content: View>: NSHostingView<Content> {
-    var onHoverChange: ((Bool) -> Void)?
-    private var trackingArea: NSTrackingArea?
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let trackingArea { removeTrackingArea(trackingArea) }
-        let area = NSTrackingArea(rect: bounds,
-                                  options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-                                  owner: self, userInfo: nil)
-        addTrackingArea(area)
-        trackingArea = area
-    }
-
-    override func mouseEntered(with event: NSEvent) { onHoverChange?(true) }
-    override func mouseExited(with event: NSEvent) { onHoverChange?(false) }
+/// Odaksız panelde ilk tıklamayı kabul eden hosting view.
+final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

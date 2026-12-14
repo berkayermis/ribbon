@@ -12,7 +12,7 @@ final class OverlayController {
     private let query: QueryCoordinator
     private let panel = OverlayPanel()
     private let boxesView = DebugBoxesView()
-    private let underlineView = UnderlineView()
+    private let underlineView = HighlightView()
     private var activationObserver: NSObjectProtocol?
 
     init(pipeline: PagePipeline, query: QueryCoordinator) {
@@ -34,6 +34,10 @@ final class OverlayController {
             self.refresh()
         }
         query.onChange = { [weak self] in self?.refresh() }
+        pipeline.onVisualChange = { [weak self] in
+            // Sayfa çevrilmiş olabilir: OCR'ı beklemeden işareti söndür. Aynı sayfaysa refresh geri getirir.
+            self?.underlineView.update(rects: [])
+        }
         // Kindle öne gelince / arkaya gidince hemen göster / gizle.
         activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
@@ -47,6 +51,7 @@ final class OverlayController {
             guard let page = pipeline.page, let h = query.highlight, h.pageHash == page.hash else { return [] }
             return LocalMatcher.lineRects(for: h.match, in: page)
         }()
+        pipeline.isAttentive = !highlightRects.isEmpty
         guard let window = pipeline.window, let page = pipeline.page, Self.isFrontmost(window),
               showsDebugBoxes || !highlightRects.isEmpty else {
             panel.orderOut(nil)
@@ -112,28 +117,53 @@ final class DebugBoxesView: NSView {
     }
 }
 
-/// Soru cevabı için kalın, renkli alt çizgi. Çok satırlı ifadede her satıra ayrı çizgi (PLAN §3).
-final class UnderlineView: NSView {
-    static let color = NSColor.systemOrange
-    static let thickness: CGFloat = 2.5
+/// Soru cevabı için fosforlu kalem vurgusu (2026-12-14 kullanıcı seçimi).
+/// Yarı saydam, yumuşak köşeli; yumuşakça belirir ve söner. Çok satırlı ifadede her satıra ayrı.
+final class HighlightView: NSView {
+    static let color = NSColor(calibratedRed: 1.0, green: 0.84, blue: 0.2, alpha: 1)
+    static let opacity: Float = 0.34
     private var rects: [CGRect] = []
+    private let shape = CAShapeLayer()
 
     override var isFlipped: Bool { true }
 
-    func update(rects: [CGRect]) {
-        guard rects != self.rects else { return }
-        self.rects = rects
-        needsDisplay = true
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        shape.fillColor = Self.color.cgColor
+        shape.opacity = 0
+        layer?.addSublayer(shape)
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
-        ctx.setFillColor(Self.color.withAlphaComponent(0.95).cgColor)
-        for r in rects {
-            let line = CGRect(x: r.minX, y: r.maxY + 1.5, width: r.width, height: Self.thickness)
-            ctx.addPath(CGPath(roundedRect: line, cornerWidth: Self.thickness / 2,
-                               cornerHeight: Self.thickness / 2, transform: nil))
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        shape.frame = bounds
+    }
+
+    func update(rects: [CGRect]) {
+        guard rects != self.rects else { return }
+        let wasEmpty = self.rects.isEmpty
+        self.rects = rects
+        if !rects.isEmpty {
+            let path = CGMutablePath()
+            for r in rects {
+                let marker = r.insetBy(dx: -2.5, dy: -1.5)
+                path.addRoundedRect(in: marker, cornerWidth: 3.5, cornerHeight: 3.5)
+            }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            shape.path = path
+            CATransaction.commit()
         }
-        ctx.fillPath()
+        let target: Float = rects.isEmpty ? 0 : Self.opacity
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = shape.presentation()?.opacity ?? shape.opacity
+        fade.toValue = target
+        fade.duration = rects.isEmpty ? 0.12 : (wasEmpty ? 0.22 : 0.15)
+        fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        shape.opacity = target
+        shape.add(fade, forKey: "fade")
     }
 }

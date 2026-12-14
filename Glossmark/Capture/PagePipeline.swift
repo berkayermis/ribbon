@@ -9,6 +9,8 @@ private let log = Logger(subsystem: "com.berkayermis.glossmark", category: "Page
 final class PagePipeline {
     /// Kindle bulunduğunda yakalama aralığı.
     static let activeInterval: Duration = .milliseconds(350)
+    /// Ekranda işaret veya kart varken: sayfa çevrilince hemen silinsin.
+    static let attentiveInterval: Duration = .milliseconds(150)
     /// Kindle bulunamadığında arama aralığı.
     static let idleInterval: Duration = .seconds(2)
     /// Bu farkın altında görüntü aynı sayılır, OCR çalışmaz.
@@ -23,6 +25,10 @@ final class PagePipeline {
 
     /// Yeni sayfa veya pencere konumu değişince çağrılır.
     @ObservationIgnored var onUpdate: (() -> Void)?
+    /// Görüntü değişti, OCR henüz bitmedi. İşaretler hemen gizlenir.
+    @ObservationIgnored var onVisualChange: (() -> Void)?
+    /// Ekranda işaret/kart varken `true`: daha sık yakalanır.
+    @ObservationIgnored var isAttentive = false
 
     @ObservationIgnored private let tracker: KindleWindowTracker
     @ObservationIgnored private var loop: Task<Void, Never>?
@@ -39,7 +45,9 @@ final class PagePipeline {
             while !Task.isCancelled {
                 guard let self else { return }
                 let found = await self.tick()
-                try? await Task.sleep(for: found ? Self.activeInterval : Self.idleInterval)
+                let interval = !found ? Self.idleInterval
+                    : (self.isAttentive ? Self.attentiveInterval : Self.activeInterval)
+                try? await Task.sleep(for: interval)
             }
         }
     }
@@ -81,6 +89,7 @@ final class PagePipeline {
             if frameChanged { onUpdate?() }
             return true
         }
+        if page != nil, lastThumb != nil { onVisualChange?() }
         captureNow = false
         lastThumb = thumb
 
