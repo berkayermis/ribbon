@@ -91,10 +91,13 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 **`PageCapture`**
 - `SCContentFilter(desktopIndependentWindow: kindleWindow)` + `SCStreamConfiguration` (genişlik/yükseklik = frame × backingScaleFactor).
 - Aralık: ~700 ms. Ayrıca push-to-talk tuşuna basılınca hemen bir yakalama yap.
+  - **M1 uygulaması:** 350 ms (Kindle bulunamazsa 2 sn). "Sayfa çevrilince 1 sn içinde" hedefi için: 350 ms bekleme + ~40 ms yakalama + ~320 ms OCR.
+- Web penceresinde tarayıcı arayüzü (sekmeler, adres çubuğu) OCR'dan önce kırpılır (`BrowserChromeDetector`). Kırpmadan kaçan adres çubuğu satırı ve üstündekiler de atılır.
 - Ucuz değişiklik kontrolü: görüntüyü 64×64 gri tona küçült, önceki ile fark al. Fark eşiğin altındaysa OCR çalıştırma.
 
 **`OCRService`**
-- `VNRecognizeTextRequest`, `recognitionLevel = .accurate`, `usesLanguageCorrection = true`, `recognitionLanguages = ["en-US"]`.
+- `VNRecognizeTextRequest`, `recognitionLevel = .accurate`, `usesLanguageCorrection = false`, `recognitionLanguages = ["en-US"]`.
+  - M1 ölçümü (fixture): dil düzeltmesi açık 830 ms, kapalı 318 ms. Anahtar terimler ikisinde de tam okunuyor. Bu yüzden kapalı.
 - Her `VNRecognizedTextObservation` bir satırdır. Satırı kelimelere böl. Her kelime için `boundingBox(for: range)` al.
 - Çıktı: `PageModel { words: [Word], lines: [Line], textBlockRect, fullText, hash }`.
   - `Word { index, text, normalized, rect (ekran koordinatı, AppKit), lineIndex }`.

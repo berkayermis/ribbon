@@ -15,7 +15,7 @@ final class NotchModel {
 final class NotchController {
     /// Çentiğin iki yanında, durum göstergesi için açılan kulak genişliği.
     static let earWidth: CGFloat = 26
-    static let expandedSize = CGSize(width: 460, height: 150)
+    static let expandedSize = CGSize(width: 460, height: 170)
 
     let model = NotchModel()
     private let state: AppState

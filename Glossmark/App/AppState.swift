@@ -8,6 +8,30 @@ final class AppState {
     private static let log = Logger(subsystem: "com.berkayermis.glossmark", category: "AppState")
     let permissions = Permissions()
     let kindle = KindleWindowTracker()
+    let pipeline: PagePipeline
+    @ObservationIgnored private(set) var overlay: OverlayController!
+
+    var showsDebugBoxes = true {
+        didSet { overlay.showsDebugBoxes = showsDebugBoxes }
+    }
+
+    init() {
+        pipeline = PagePipeline(tracker: kindle)
+        overlay = OverlayController(pipeline: pipeline)
+    }
+
+    var pageMenuTitle: String? {
+        guard let page = pipeline.page else { return nil }
+        var parts: [String] = []
+        if let n = page.pageNumber { parts.append("Sayfa \(n)") }
+        parts.append("\(page.words.count) kelime")
+        if let d = pipeline.lastOCRDuration {
+            let ms = Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15
+            parts.append("OCR \(Int(ms)) ms")
+        }
+        if page.containsSecrets { parts.append("gizli bilgi algılandı") }
+        return parts.joined(separator: " · ")
+    }
 
     private(set) var claudeHealth: ClaudeCLI.Health?
     private(set) var isCheckingClaude = false
@@ -23,7 +47,8 @@ final class AppState {
 
     func start() {
         permissions.refresh()
-        kindle.start()
+        overlay.start()
+        pipeline.start()
     }
 
     func checkClaude() async {

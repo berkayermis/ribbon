@@ -54,6 +54,9 @@ struct NotchView: View {
             if let hint = state.kindle.automationHint {
                 StatusLine(icon: "globe", text: hint, ok: false)
             }
+            if let pageInfo = state.pageMenuTitle {
+                StatusLine(icon: "text.viewfinder", text: pageInfo, ok: state.pipeline.page?.containsSecrets != true)
+            }
             StatusLine(icon: "sparkles", text: state.claudeMenuTitle, ok: state.claudeHealth?.isOK == true)
             if !state.permissions.allRequiredGranted {
                 StatusLine(icon: "lock", text: "Eksik izin var", ok: false)
@@ -63,8 +66,9 @@ struct NotchView: View {
 
             HStack(spacing: 14) {
                 NotchButton("Kurulum", systemImage: "gearshape", action: showOnboarding)
-                NotchButton("Yeniden ara", systemImage: "arrow.clockwise") {
-                    Task { await state.kindle.refresh() }
+                NotchButton(state.showsDebugBoxes ? "Kutuları gizle" : "Kutuları göster",
+                            systemImage: "square.dashed") {
+                    state.showsDebugBoxes.toggle()
                 }
                 Spacer()
                 NotchButton("Çık", systemImage: "power") { NSApp.terminate(nil) }

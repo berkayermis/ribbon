@@ -34,6 +34,8 @@ final class KindleWindowTracker {
     }
 
     private(set) var status: Status = .unknown
+    /// Yakalama için gereken ScreenCaptureKit penceresi. Sadece `.found` iken dolu.
+    @ObservationIgnored private(set) var scWindow: SCWindow?
     /// Kindle web için otomasyon izni verilmemiş tarayıcılar.
     private(set) var automationDeniedBrowsers: [String] = []
     @ObservationIgnored private var timer: Timer?
@@ -80,6 +82,7 @@ final class KindleWindowTracker {
         defer { isRefreshing = false }
 
         guard CGPreflightScreenCaptureAccess() else {
+            scWindow = nil
             status = .noScreenPermission
             return
         }
@@ -88,17 +91,20 @@ final class KindleWindowTracker {
             content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
         } catch {
             log.error("SCShareableContent failed: \(error.localizedDescription, privacy: .public)")
+            scWindow = nil
             status = .error(error.localizedDescription)
             return
         }
 
         // 1) Kindle for Mac
         let appStatus = Self.pickApp(from: content)
-        if case .found = appStatus {
+        if case .found(let w) = appStatus {
             automationDeniedBrowsers = []
+            scWindow = content.windows.first { $0.windowID == w.windowID }
             status = appStatus
             return
         }
+        scWindow = nil
 
         // 2) Tarayıcıda Kindle web
         let browsers = WebKindleLocator.runningSupportedBrowsers()
@@ -112,9 +118,22 @@ final class KindleWindowTracker {
             if case .automationDenied(let name) = $0 { name } else { nil }
         }
         if let web = Self.pickWeb(from: content, matches: result.matches) {
+            scWindow = content.windows.first { $0.windowID == web.windowID }
             status = .found(web)
         } else {
             status = appStatus
+        }
+    }
+
+    /// Web penceresi hâlâ Kindle sekmesini mi gösteriyor? Yakalamadan **sonra** çağrılır.
+    /// Arada sekme değiştiyse `false` döner ve görüntü atılır.
+    func webWindowStillKindle(_ window: KindleWindow) async -> Bool {
+        guard case .web = window.source, let browser = WebKindleLocator.browser(bundleID: window.bundleID)
+        else { return true }
+        let result = await WebKindleLocator.lookup(in: [browser])
+        return result.matches.contains {
+            CaptureGuard.isAllowedWebKindle(bundleID: $0.browserBundleID, url: $0.url)
+                && Self.framesMatch($0.bounds, window.frame)
         }
     }
 
