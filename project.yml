@@ -29,6 +29,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.berkayermis.ribbon
         PRODUCT_NAME: Ribbon
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual
         # Sabit dev sertifikası: TCC izinleri her build'de sıfırlanmasın.
         CODE_SIGN_IDENTITY: "7BF5D0789212D33ED1EE8B7C6F349DFFA1B4D72C"
