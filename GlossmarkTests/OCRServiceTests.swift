@@ -21,10 +21,17 @@ final class OCRServiceTests: XCTestCase {
         try! OCRService.recognize(try! fixtureImage())
     }()
 
+    func testProgressParsing() {
+        XCTAssertEqual(PageModel.parseProgress("Page 140 of 560") ?? -1, 0.25, accuracy: 0.0001)
+        XCTAssertEqual(PageModel.parseProgress("Location 1200 of 9000 · 13%") ?? -1, 0.13, accuracy: 0.0001)
+        XCTAssertNil(PageModel.parseProgress("12 mins left in chapter"))
+    }
+
     func testHeaderAndFooter() {
         let page = Self.page
         XCTAssertEqual(page.title, "ON THE EDGE")
         XCTAssertEqual(page.pageNumber, 2)
+        XCTAssertEqual(page.progress ?? -1, 2.0 / 560, accuracy: 0.0001)
         XCTAssertFalse(page.fullText.contains("Page 2 of 560"))
         XCTAssertFalse(page.fullText.contains("ON THE EDGE"))
         XCTAssertFalse(page.containsSecrets)

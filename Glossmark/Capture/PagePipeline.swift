@@ -111,6 +111,7 @@ final class PagePipeline {
             adopted.hash = current.hash
             adopted.title = result.title ?? current.title
             adopted.pageNumber = result.pageNumber ?? current.pageNumber
+            adopted.progress = result.progress ?? current.progress
             page = adopted
             onUpdate?()
             return true

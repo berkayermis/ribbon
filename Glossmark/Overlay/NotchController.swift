@@ -14,7 +14,8 @@ final class NotchModel {
     static let earWidth: CGFloat = 26
     static let voiceEarWidth: CGFloat = 34
     static let voiceRowHeight: CGFloat = 30
-    static let expandedSize = CGSize(width: 460, height: 170)
+    /// Fareyle açılan ayraç şeridin boyutu.
+    static let ribbonSize = CGSize(width: 44, height: 104)
 
     /// Siyah şeklin şu anki boyutu.
     var shapeSize: CGSize {
@@ -22,17 +23,13 @@ final class NotchModel {
             return CGSize(width: notchSize.width + 2 * Self.voiceEarWidth,
                           height: notchSize.height + Self.voiceRowHeight)
         }
-        if isExpanded {
-            return CGSize(width: max(Self.expandedSize.width, notchSize.width + 2 * Self.earWidth),
-                          height: notchSize.height + Self.expandedSize.height)
-        }
         return CGSize(width: notchSize.width + 2 * Self.earWidth, height: notchSize.height)
     }
 
     /// Panelin sabit boyutu: en büyük durum sığar.
     var panelSize: CGSize {
-        CGSize(width: max(Self.expandedSize.width, notchSize.width + 2 * Self.voiceEarWidth) + 20,
-               height: notchSize.height + max(Self.expandedSize.height, Self.voiceRowHeight) + 10)
+        CGSize(width: notchSize.width + 2 * Self.voiceEarWidth + 20,
+               height: notchSize.height + max(Self.ribbonSize.height, Self.voiceRowHeight) + 10)
     }
 }
 
@@ -53,6 +50,7 @@ final class NotchController {
     private var voiceTask: Task<Void, Never>?
     private var monitors: [Any] = []
     private var screenObserver: NSObjectProtocol?
+    private var menuActions: [MenuAction] = []
 
     init(state: AppState, showOnboarding: @escaping () -> Void) {
         self.state = state
@@ -96,7 +94,7 @@ final class NotchController {
 
         if panel == nil {
             let root = NotchView(model: model, state: state,
-                                 showOnboarding: { [weak self] in self?.showOnboarding() })
+                                 showMenu: { [weak self] in self?.showMenu() })
             let host = FirstMouseHostingView(rootView: root)
             host.sizingOptions = []
             let panel = NotchPanel()
@@ -122,8 +120,20 @@ final class NotchController {
                       width: s.width, height: s.height)
     }
 
+    /// Fareye duyarlı alan: siyah şekil ve açıksa altındaki ayraç.
+    private func hitRect() -> NSRect? {
+        guard var rect = shapeRect(), let screen = Self.notchScreen() else { return nil }
+        if model.isExpanded {
+            let r = NotchModel.ribbonSize
+            rect = rect.union(NSRect(x: screen.frame.midX - r.width / 2,
+                                     y: screen.frame.maxY - model.notchSize.height - r.height,
+                                     width: r.width, height: r.height))
+        }
+        return rect
+    }
+
     private func mouseMoved() {
-        guard let panel, let rect = shapeRect() else { return }
+        guard let panel, let rect = hitRect() else { return }
         let inside = rect.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
         panel.ignoresMouseEvents = !inside
 
@@ -137,14 +147,44 @@ final class NotchController {
                 try? await Task.sleep(for: .milliseconds(300))
                 guard let self, !Task.isCancelled else { return }
                 self.collapseTask = nil
-                if let r = self.shapeRect(), !r.contains(NSEvent.mouseLocation) { self.setExpanded(false) }
+                if let r = self.hitRect(), !r.contains(NSEvent.mouseLocation) { self.setExpanded(false) }
             }
         }
     }
 
     private func setExpanded(_ expanded: Bool) {
         if expanded { state.permissions.refresh() }
-        withAnimation(Self.spring) { model.isExpanded = expanded }
+        model.isExpanded = expanded
+    }
+
+    /// Ayraca tıklanınca: kurulum, kutular, çıkış.
+    private func showMenu() {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menuActions = []
+        func add(_ title: String, _ action: @escaping () -> Void) {
+            let handler = MenuAction(action)
+            menuActions.append(handler)
+            let item = NSMenuItem(title: title, action: #selector(MenuAction.run), keyEquivalent: "")
+            item.target = handler
+            menu.addItem(item)
+        }
+        if let info = state.pageMenuTitle {
+            let item = NSMenuItem(title: info, action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+        let claude = NSMenuItem(title: state.claudeMenuTitle, action: nil, keyEquivalent: "")
+        claude.isEnabled = false
+        menu.addItem(claude)
+        menu.addItem(.separator())
+        add("Kurulum…") { [weak self] in self?.showOnboarding() }
+        add(state.showsDebugBoxes ? "Kelime kutularını gizle" : "Kelime kutularını göster") { [weak self] in
+            self?.state.showsDebugBoxes.toggle()
+        }
+        menu.addItem(.separator())
+        add("Glossmark'tan çık") { NSApp.terminate(nil) }
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 
     /// Push-to-talk göstergesi. Panel boyutu değişmez; sadece şekil yumuşakça büyür.
@@ -189,4 +229,11 @@ final class NotchPanel: NSPanel {
 /// Odaksız panelde ilk tıklamayı kabul eden hosting view.
 final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// NSMenuItem için kapanış tabanlı hedef.
+final class MenuAction: NSObject {
+    private let action: () -> Void
+    init(_ action: @escaping () -> Void) { self.action = action }
+    @objc func run() { action() }
 }

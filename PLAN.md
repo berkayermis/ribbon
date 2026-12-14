@@ -75,7 +75,7 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 
 **`NotchController`** (2026-12-14 kullanıcı kararı: menü çubuğu ikonu yerine)
 - Glossmark'ın tek arayüzü MacBook ekranının çentiğine oturan siyah paneldir. Menü çubuğu ikonu yoktur.
-- Kapalıyken çentik biçimindedir. İki yanında küçük kulaklar vardır: solda Glossmark simgesi, sağda durum noktası (yeşil: Kindle bulundu, turuncu: sorun var).
+- Kapalıyken çentik biçimindedir. Sağda küçük kitap simgesi durumu gösterir. Fareyle üstüne gelince çentikten sarı bir ayraç şerit sarkar: sayfa numarası ve kitapta ilerleme. Sorun olunca şerit turuncu olur. Şeride tıklayınca menü açılır (Kurulum, kelime kutuları, çıkış). (2026-12-15 kullanıcı kararı: "Ayraç şerit" konsepti.)
 - Fareyle üstüne gelince açılır: Kindle durumu, claude durumu, eksik izinler, Kurulum / Yeniden ara / Çık.
 - Sadece çentikli yerleşik ekranda görünür. Harici monitörde sahte çentik yoktur.
 - M2'de dinleme göstergesi ve canlı transkript de bu panelde gösterilir.

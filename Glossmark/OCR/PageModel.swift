@@ -39,6 +39,8 @@ struct PageModel: Sendable, Equatable {
     var containsSecrets: Bool
     /// Her OCR sonucu için yeni. Kelime indeksleri bu düzene aittir; değişince vurgu yeniden bulunur.
     var layoutID = UUID()
+    /// Kitapta ilerleme, 0…1. Alt bilgideki "Page X of Y" veya "%NN" ifadesinden gelir.
+    var progress: Double? = nil
 
     var bodyLines: [Line] { lines.filter { $0.role == .body } }
 
@@ -103,9 +105,11 @@ extension PageModel {
             redacted.containsSecrets = true
             return redacted
         }
-        return PageModel(words: words, lines: lines, textBlockBox: block.isNull ? .zero : block,
-                         fullText: fullText, hash: hash, title: title, pageNumber: pageNumber,
-                         imageSize: imageSize, containsSecrets: false)
+        var model = PageModel(words: words, lines: lines, textBlockBox: block.isNull ? .zero : block,
+                              fullText: fullText, hash: hash, title: title, pageNumber: pageNumber,
+                              imageSize: imageSize, containsSecrets: false)
+        model.progress = parseProgress(footerText)
+        return model
     }
 
     static func matchesFooter(_ text: String) -> Bool {
@@ -116,6 +120,18 @@ extension PageModel {
     static func isUppercaseTitle(_ text: String) -> Bool {
         let letters = text.filter(\.isLetter)
         return !letters.isEmpty && letters == letters.uppercased() && text.split(separator: " ").count <= 10
+    }
+
+    static func parseProgress(_ text: String) -> Double? {
+        if let r = text.range(of: #"(?i)\bpage\s+\d+\s+of\s+\d+"#, options: .regularExpression) {
+            let n = text[r].split(whereSeparator: { !$0.isNumber }).compactMap { Double($0) }
+            if n.count == 2, n[1] > 0 { return min(1, max(0, n[0] / n[1])) }
+        }
+        if let r = text.range(of: #"(\d{1,3})\s*%"#, options: .regularExpression),
+           let v = Double(text[r].filter(\.isNumber)), v <= 100 {
+            return v / 100
+        }
+        return nil
     }
 
     static func parsePageNumber(_ text: String) -> Int? {

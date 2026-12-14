@@ -4,10 +4,10 @@ import SwiftUI
 struct NotchView: View {
     @Bindable var model: NotchModel
     @Bindable var state: AppState
-    var showOnboarding: () -> Void
+    var showMenu: () -> Void
 
     private var cornerRadius: CGFloat {
-        model.isExpanded ? 20 : (model.voiceMode != .none ? 14 : 10)
+        model.voiceMode != .none ? 14 : 10
     }
 
     private var earWidth: CGFloat {
@@ -16,6 +16,10 @@ struct NotchView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
+            BookmarkRibbon(content: ribbonContent, isOpen: model.isExpanded, onTap: showMenu)
+                .frame(width: NotchModel.ribbonSize.width, alignment: .top)
+                .offset(y: model.notchSize.height - 1)
+
             NotchShape(bottomRadius: cornerRadius)
                 .fill(.black)
                 .frame(width: model.shapeSize.width, height: model.shapeSize.height)
@@ -27,11 +31,6 @@ struct NotchView: View {
                     voiceRow
                         .frame(width: model.shapeSize.width - 28, height: NotchModel.voiceRowHeight - 4)
                         .transition(.opacity.combined(with: .offset(y: -4)))
-                } else if model.isExpanded {
-                    expandedContent
-                        .frame(width: model.shapeSize.width,
-                               height: model.shapeSize.height - model.notchSize.height)
-                        .transition(.opacity)
                 }
             }
             .frame(width: model.shapeSize.width, height: model.shapeSize.height, alignment: .top)
@@ -101,35 +100,15 @@ struct NotchView: View {
         }
     }
 
-    // MARK: Fareyle açılan durum paneli
+    // MARK: Ayraç şerit (fareyle açılır)
 
-    private var expandedContent: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            StatusLine(icon: state.kindle.isFound ? "book.fill" : "book",
-                       text: state.kindle.menuTitle, ok: state.kindle.isFound)
-            if let pageInfo = state.pageMenuTitle {
-                StatusLine(icon: "text.viewfinder", text: pageInfo, ok: state.pipeline.page?.containsSecrets != true)
-            }
-            StatusLine(icon: "sparkles", text: state.claudeMenuTitle, ok: state.claudeHealth?.isOK == true)
-            if !state.permissions.allRequiredGranted {
-                StatusLine(icon: "lock", text: "Eksik izin var", ok: false)
-            }
-
-            Spacer(minLength: 0)
-
-            HStack(spacing: 10) {
-                NotchButton("Kurulum", systemImage: "gearshape", action: showOnboarding)
-                NotchButton(state.showsDebugBoxes ? "Kutuları gizle" : "Kutuları göster",
-                            systemImage: "square.dashed") {
-                    state.showsDebugBoxes.toggle()
-                }
-                Spacer()
-                NotchButton("Çık", systemImage: "power") { NSApp.terminate(nil) }
-            }
-        }
-        .padding(.horizontal, 22)
-        .padding(.top, 8)
-        .padding(.bottom, 14)
+    private var ribbonContent: BookmarkRibbon.Content {
+        if !state.permissions.allRequiredGranted { return .problem("İZİN") }
+        if state.claudeHealth?.isOK == false { return .problem("CLAUDE") }
+        guard state.kindle.isFound else { return .idle }
+        guard let page = state.pipeline.page else { return .reading(nil, nil) }
+        if page.containsSecrets { return .secret }
+        return .reading(page.pageNumber, page.progress)
     }
 }
 
@@ -193,44 +172,124 @@ private struct BreathingDot: View {
     }
 }
 
-private struct StatusLine: View {
-    let icon: String
-    let text: String
-    let ok: Bool
+/// Çentikten aşağı sarkan kitap ayracı. Fosforlu kalemle aynı sarı. Tıklanınca menü açılır.
+struct BookmarkRibbon: View {
+    enum Content: Equatable {
+        case reading(Int?, Double?)
+        case idle, secret
+        case problem(String)
+    }
+    var content: Content
+    var isOpen: Bool
+    var onTap: () -> Void
+
+    static let yellow = Color(red: 1, green: 0.847, blue: 0.302)
+    static let ink = Color(red: 0.227, green: 0.184, blue: 0)
+
+    private var fill: Color {
+        switch content {
+        case .reading: return Self.yellow
+        case .idle: return Color(red: 0.85, green: 0.82, blue: 0.76)
+        case .secret: return Color(red: 0.78, green: 0.78, blue: 0.8)
+        case .problem: return Color(red: 1, green: 0.706, blue: 0.369)
+        }
+    }
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .frame(width: 16)
-                .foregroundStyle(ok ? .green : .orange)
-            Text(text)
-                .font(.system(size: 12))
-                .lineLimit(1)
-                .truncationMode(.tail)
+        let size = NotchModel.ribbonSize
+        ZStack(alignment: .top) {
+            RibbonShape(tail: 11)
+                .fill(fill)
+                .shadow(color: .black.opacity(isOpen ? 0.18 : 0), radius: 3, y: 1.5)
+            VStack(spacing: 0) {
+                label
+                    .padding(.top, 13)
+                if case .reading(_, let progress?) = content {
+                    ProgressTrack(value: progress)
+                        .frame(width: 4, height: 34)
+                        .padding(.top, 10)
+                }
+            }
+            .foregroundStyle(Self.ink)
+            .opacity(isOpen ? 1 : 0)
+            .animation(isOpen ? .easeOut(duration: 0.3).delay(0.18) : .easeOut(duration: 0.1), value: isOpen)
+        }
+        .frame(width: size.width, height: isOpen ? size.height : 0, alignment: .top)
+        .clipped()
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onTap)
+        .animation(.spring(response: 0.55, dampingFraction: 0.82), value: isOpen)
+        .animation(.easeInOut(duration: 0.25), value: content)
+        .help("Glossmark menüsü")
+    }
+
+    @ViewBuilder private var label: some View {
+        switch content {
+        case .reading(let page?, _):
+            VStack(spacing: 2) {
+                Text(verbatim: String(page))
+                    .font(.system(size: 17, weight: .semibold, design: .serif))
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                    .contentTransition(.numericText())
+                caption("SAYFA")
+            }
+            .padding(.horizontal, 3)
+        case .reading(nil, _):
+            glyph("book", "OKUNUYOR")
+        case .idle:
+            glyph("book.closed", "KİNDLE")
+        case .secret:
+            glyph("lock", "GİZLİ")
+        case .problem(let text):
+            glyph("exclamationmark", text)
+        }
+    }
+
+    private func glyph(_ name: String, _ text: String) -> some View {
+        VStack(spacing: 5) {
+            Image(systemName: name).font(.system(size: 13, weight: .semibold))
+            caption(text)
+        }
+    }
+
+    private func caption(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 7, weight: .medium, design: .monospaced))
+            .tracking(0.6)
+            .opacity(0.7)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+}
+
+/// Ayracın içindeki dikey ilerleme çizgisi.
+private struct ProgressTrack: View {
+    var value: Double
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .bottom) {
+                Capsule().fill(BookmarkRibbon.ink.opacity(0.18))
+                Capsule().fill(BookmarkRibbon.ink)
+                    .frame(height: max(g.size.width, g.size.height * value))
+            }
         }
     }
 }
 
-private struct NotchButton: View {
-    let title: String
-    let systemImage: String
-    let action: () -> Void
-
-    init(_ title: String, systemImage: String, action: @escaping () -> Void) {
-        self.title = title
-        self.systemImage = systemImage
-        self.action = action
-    }
-
-    var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(.system(size: 11, weight: .medium))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color.white.opacity(0.12), in: Capsule())
-        }
-        .buttonStyle(.plain)
+/// Altında V kesiği olan şerit.
+struct RibbonShape: Shape {
+    var tail: CGFloat
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let t = min(tail, rect.height)
+        p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY - t))
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        p.closeSubpath()
+        return p
     }
 }
 
