@@ -2,7 +2,8 @@ import Foundation
 
 /// Glossmark'ın hangi pencereyi görebileceğine karar veren tek yer.
 ///
-/// Kural: varsayılan **reddet**. Sadece Amazon'un Kindle uygulaması izinli.
+/// Kural: varsayılan **reddet**. Sadece Amazon'un Kindle for Mac uygulaması izinli.
+/// Tarayıcılar, IDE'ler, terminaller ve diğer tüm uygulamalar yakalanmaz.
 /// Şifre yöneticileri ve anahtar zinciri gibi uygulamalar her koşulda reddedilir,
 /// adı "Kindle" içerse bile.
 enum CaptureGuard {
@@ -43,13 +44,5 @@ enum CaptureGuard {
         guard !isDenied(bundleID: bundleID) else { return false }
         guard bundleID.lowercased().hasPrefix(requiredBundlePrefix) else { return false }
         return applicationName.localizedCaseInsensitiveContains("Kindle")
-    }
-
-    /// Tarayıcı penceresi yakalanabilir mi? Tarayıcı destekli listede olmalı ve görünen sekmenin
-    /// adresi Kindle web okuyucusu olmalı. Adres değişince bu kontrol hemen `false` döner.
-    static func isAllowedWebKindle(bundleID: String, url: String) -> Bool {
-        guard !isDenied(bundleID: bundleID) else { return false }
-        guard WebKindleLocator.browser(bundleID: bundleID) != nil else { return false }
-        return KindleURLPolicy.isKindleReader(url)
     }
 }

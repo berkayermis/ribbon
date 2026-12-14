@@ -99,9 +99,6 @@ struct NotchView: View {
         VStack(alignment: .leading, spacing: 8) {
             StatusLine(icon: state.kindle.isFound ? "book.fill" : "book",
                        text: state.kindle.menuTitle, ok: state.kindle.isFound)
-            if let hint = state.kindle.automationHint {
-                StatusLine(icon: "globe", text: hint, ok: false)
-            }
             if let pageInfo = state.pageMenuTitle {
                 StatusLine(icon: "text.viewfinder", text: pageInfo, ok: state.pipeline.page?.containsSecrets != true)
             }

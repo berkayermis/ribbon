@@ -81,23 +81,6 @@ final class OCRServiceTests: XCTestCase {
         let img = try Self.fixtureImage()
         measure { _ = try? OCRService.recognize(img) }
     }
-
-    func testDropBrowserUI() {
-        func line(_ t: String, _ y: CGFloat) -> RawLine {
-            RawLine(words: [(text: t, box: CGRect(x: 0.1, y: y, width: 0.5, height: 0.02))],
-                    box: CGRect(x: 0.1, y: y, width: 0.5, height: 0.02))
-        }
-        let kept = OCRService.dropBrowserUI([
-            line("Gmail Inbox (3) | Bank login", 0.01),
-            line("read.amazon.com/?asin=B0", 0.05),
-            line("more and more money.", 0.2),
-        ], chromeCropped: false)
-        XCTAssertEqual(kept?.map(\.text), ["more and more money."])
-        // Sınır bulunamadı: fail closed.
-        XCTAssertNil(OCRService.dropBrowserUI([line("Gmail Inbox", 0.01), line("text", 0.2)], chromeCropped: false))
-        // Kırpma yapıldıysa ve adres satırı yoksa metin kalır.
-        XCTAssertEqual(OCRService.dropBrowserUI([line("text", 0.2)], chromeCropped: true)?.count, 1)
-    }
 }
 
 /// Kutuları fixture'ın üstüne çizer ve PNG kaydeder (sadece fixture; canlı yakalamalar diske yazılmaz).

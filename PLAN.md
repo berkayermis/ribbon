@@ -22,12 +22,12 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 
 ### v1 kapsamı
 - Sadece macOS. Native Swift.
-- Kindle for Mac **ve** tarayıcıdaki Kindle web okuyucusu (`read.amazon.*`). Web desteği 2026-12-14'te kullanıcı kararıyla eklendi. Desteklenen tarayıcılar: Safari, Chrome, Brave, Edge. Firefox (sekme adresi vermez) ve Arc (sekme başlıkları kenar çubuğunda) desteklenmez.
+- Sadece Kindle for Mac. (Kindle web desteği 2026-12-14'te eklendi, aynı gün güvenlik nedeniyle kaldırıldı: Glossmark Kindle for Mac dışında hiçbir pencereyi görmez.)
 - Ses girişi var, **ses çıkışı yok**. Cevaplar sadece yazı olarak gösterilir.
 - Dinleme modu: **push-to-talk** (tuşa basılı tut, konuş, bırak).
 
 ### v1 dışında
-- Sesli cevap (TTS), Windows, başka okuyucu uygulamaları (Books, PDF), Firefox, web araması, çok kullanıcılı dağıtım.
+- Sesli cevap (TTS), Windows, başka okuyucu uygulamaları (Books, PDF), Kindle web (tarayıcı), web araması, çok kullanıcılı dağıtım.
 
 ---
 
@@ -85,14 +85,11 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 - Kindle'ı `owningApplication.applicationName` içinde "Kindle" arayarak bul. Bundle id'yi ilk çalıştırmada logla ve ayarlara kaydet. Bundle id'yi koda sabit yazma, sürüme göre değişebilir.
 - Pencere frame'ini her yakalamada güncelle. Pencere taşınırsa veya boyutu değişirse overlay de taşınır.
 - Kindle öne gelmediyse veya simge durumundaysa overlay'i gizle (`NSWorkspace.didActivateApplicationNotification`).
-- Kindle for Mac yoksa `WebKindleLocator` çalışan tarayıcılara AppleScript ile sorar. Filtre AppleScript içinde çalışır: sadece görünen sekmesi `https://read.amazon.` ile başlayan pencerelerin adresi ve sınırları döner. Swift tarafında `KindleURLPolicy` alan adını tam eşleşmeyle bir kez daha denetler. Pencere, sınırlar ile `SCWindow` eşleştirilerek bulunur. Bu yol Otomasyon iznini (tarayıcı başına) gerektirir.
-- Web penceresinde **her yakalamadan önce ve sonra** sekme adresi yeniden denetlenir. Adres değiştiyse görüntü atılır, OCR çalışmaz, overlay gizlenir.
 
 **`PageCapture`**
 - `SCContentFilter(desktopIndependentWindow: kindleWindow)` + `SCStreamConfiguration` (genişlik/yükseklik = frame × backingScaleFactor).
 - Aralık: ~700 ms. Ayrıca push-to-talk tuşuna basılınca hemen bir yakalama yap.
   - **M1 uygulaması:** 350 ms (Kindle bulunamazsa 2 sn). "Sayfa çevrilince 1 sn içinde" hedefi için: 350 ms bekleme + ~40 ms yakalama + ~320 ms OCR.
-- Web penceresinde tarayıcı arayüzü (sekmeler, adres çubuğu) OCR'dan önce kırpılır (`BrowserChromeDetector`). Kırpmadan kaçan adres çubuğu satırı ve üstündekiler de atılır.
 - Ucuz değişiklik kontrolü: görüntüyü 64×64 gri tona küçült, önceki ile fark al. Fark eşiğin altındaysa OCR çalıştırma.
 
 **`OCRService`**
@@ -260,7 +257,6 @@ or an annotation request. Answer ONLY with JSON matching the schema.
 | Microphone | Push-to-talk | `NSMicrophoneUsageDescription` |
 | Speech Recognition | Ses → metin | `NSSpeechRecognitionUsageDescription` |
 | Accessibility (isteğe bağlı) | Sadece hover ile kart açma | Onboarding'de "isteğe bağlı" olarak sor |
-| Automation (Kindle web için) | Tarayıcının görünen sekme adresini okumak | İlk AppleScript çağrısı sistem diyaloğunu açar. `NSAppleEventsUsageDescription` |
 
 - Onboarding ekranı her izni sırayla istemeli, durumu göstermeli ve "Sistem Ayarları'nı aç" butonu sunmalı.
 - `claude` CLI kontrolü de onboarding'de olsun: bulundu mu, giriş yapılmış mı? Test için kısa bir istek gönder.
@@ -298,7 +294,7 @@ Glossmark/
 ## 9. Aşamalar (her aşama kendi başına çalışır durumda bitmeli)
 
 **M0 — İskelet.** Çentik paneli, onboarding, üç izin, `claude` CLI kontrolü.
-*Bitti sayılır:* İzinler verilir ve menüde "Kindle bulundu / bulunamadı" yazar. Kindle web açıkken "Kindle web bulundu (tarayıcı)" yazar.
+*Bitti sayılır:* İzinler verilir ve menüde "Kindle bulundu / bulunamadı" yazar.
 
 **M1 — Görme. (En kritik aşama)** Kindle yakalama, OCR ve debug overlay. Debug overlay, sayfadaki **her kelimenin etrafına** ince bir kutu çizer.
 *Bitti sayılır:* Kutular, kelimelerin tam üstüne oturur. Pencere taşınınca, tam ekranda, Retina ekranda ve harici monitörde de oturur. Sayfa çevrilince 1 sn içinde yeni kutular gelir.

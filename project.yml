@@ -25,7 +25,6 @@ targets:
         LSMinimumSystemVersion: "14.0"
         NSMicrophoneUsageDescription: "Glossmark, tuşu basılı tuttuğunda sorduğun soruyu duymak için mikrofonu kullanır."
         NSSpeechRecognitionUsageDescription: "Glossmark, sorunu cihaz üstünde yazıya dökmek için konuşma tanımayı kullanır."
-        NSAppleEventsUsageDescription: "Glossmark, tarayıcıda Kindle web okuyucusunun (read.amazon.com) açık olup olmadığını anlamak için sadece sekme adresine bakar. Başka sekmelerin adresi veya içeriği okunmaz."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.berkayermis.glossmark

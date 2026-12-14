@@ -24,8 +24,6 @@
 	<string>14.0</string>
 	<key>LSUIElement</key>
 	<true/>
-	<key>NSAppleEventsUsageDescription</key>
-	<string>Glossmark, tarayıcıda Kindle web okuyucusunun (read.amazon.com) açık olup olmadığını anlamak için sadece sekme adresine bakar. Başka sekmelerin adresi veya içeriği okunmaz.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Glossmark, tuşu basılı tuttuğunda sorduğun soruyu duymak için mikrofonu kullanır.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

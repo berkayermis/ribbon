@@ -11,16 +11,12 @@ Varsayılan karar **reddet**. Glossmark sadece Kindle sayfasını görür. Başk
 - Reddedilenler listesi (adı "Kindle" olsa bile): Passwords, Keychain Access, System Settings, 1Password (7 ve 8), Bitwarden, Dashlane, LastPass, KeePassXC, KeePassium, Enpass, Proton Pass, NordPass, RoboForm, Keeper.
 - Ekran görüntüleri diske yazılmaz ve hiçbir yere gönderilmez.
 
-### Kindle web (tarayıcı)
-- Desteklenen tarayıcılar: Safari, Chrome, Brave, Edge. Firefox desteklenmez (sekme adresi vermez). Arc desteklenmez (sekme başlıkları kenar çubuğunda, kırpılamaz).
-- Pencere kimliği çerçeveyle eşleşir. Aynı tarayıcıda aynı çerçevede birden fazla pencere varsa yakalama yapılmaz (fail closed). Yakalamadan sonra da aynı kontrol tekrarlanır.
-- Tarayıcı arayüzünün sınırı bulunamazsa (kırpma yok ve adres satırı yok) OCR sonucu atılır (fail closed).
-- Sadece çalışan tarayıcılara sorulur. Kapalı tarayıcı başlatılmaz.
-- AppleScript sadece pencerelerin **görünen sekme adresine** bakar. Adres `https://read.amazon.` ile başlamıyorsa hiçbir şey döndürmez. Başka sekmelerin adresi, başlığı veya içeriği tarayıcıdan çıkmaz. Sayfada JavaScript çalıştırılmaz.
-- `KindleURLPolicy`: `https` şart, alan adı listede tam eşleşmeli (`read.amazon.com`, `read.amazon.co.uk`, …). Alt alan adı, port, kullanıcı adı/şifre içeren adres reddedilir. `read.amazon.com.evil.com` reddedilir.
-- Adres yolunda veya sorgusunda giriş/hesap işareti (`signin`, `login`, `/ap/`, `auth`, `password`, `account`, `otp`, `verify`, …) varsa sekme yakalanmaz, alan adı doğru olsa bile.
-- OCR metninde giriş sayfası işareti ("password", "şifre", "verification code", "sign in … email/account") veya gizli bilgi kalıbı varsa sayfanın metni ve kutuları hemen silinir. Bellekte sadece "gizli bilgi algılandı" işareti kalır. (2026-12-14: Kindle web giriş sayfası `read.amazon.*` altında açıldı ve "Show password" açıkken okundu. Metin loglanmadı, diske yazılmadı, gönderilmedi; bu iki kural o olaydan sonra eklendi.)
-- **M1 kuralı:** Web penceresinde her yakalamadan önce ve sonra sekme adresi yeniden denetlenir. Kullanıcı arada sekme değiştirdiyse görüntü atılır, OCR çalışmaz.
+### Sadece Kindle for Mac (2026-12-14 kullanıcı kararı)
+- Kindle web desteği kaldırıldı. Glossmark hiçbir tarayıcı penceresini yakalamaz ve tarayıcılarla AppleScript ile konuşmaz.
+- Glossmark'ın gördüğü tek görüntü Kindle for Mac penceresinin içeriğidir. Paradev, IDE'ler, terminaller, tarayıcılar, editörler ve diğer tüm pencereler görüntüye girmez. Kindle penceresinin üstünde başka bir pencere olsa bile o pencere görüntüye girmez (`desktopIndependentWindow`).
+- Pencere listesi (`SCShareableContent`) sistemden tüm pencerelerle gelir. Liste hemen uygulamaya göre süzülür. Kindle dışındaki pencerelerin başlığı okunmaz, saklanmaz.
+- Yakalamadan hemen önce pencerenin sahibi `CaptureGuard` ile bir kez daha denetlenir.
+- Daha önce verilen tarayıcı otomasyon izni `tccutil reset AppleEvents` ile geri alındı.
 
 ## 2. Claude çağrıları (`Claude/ClaudeCLI.swift`)
 - Claude'a sadece OCR ile okunan sayfa metni gider.

@@ -4,8 +4,14 @@ import ScreenCaptureKit
 /// Sadece Kindle penceresini yakalar. Glossmark'ın kendi panelleri görüntüye girmez.
 /// Görüntü bellekte kalır; diske yazılmaz, gönderilmez.
 enum PageCapture {
+    enum CaptureError: Error { case notKindle }
+
     @MainActor
     static func capture(_ window: SCWindow) async throws -> CGImage {
+        // Derin savunma: tek pencere filtresi kurulmadan önce sahibi bir kez daha denetlenir.
+        guard let app = window.owningApplication,
+              CaptureGuard.isAllowedKindle(bundleID: app.bundleIdentifier, applicationName: app.applicationName)
+        else { throw CaptureError.notKindle }
         let filter = SCContentFilter(desktopIndependentWindow: window)
         let config = SCStreamConfiguration()
         let scale = CGFloat(filter.pointPixelScale)

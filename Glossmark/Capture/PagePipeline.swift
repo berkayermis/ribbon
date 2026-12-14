@@ -54,7 +54,6 @@ final class PagePipeline {
 
     /// Bir tur. Kindle bulunduysa `true`.
     private func tick() async -> Bool {
-        // Önce kontrol: pencereyi ve (web ise) sekme adresini yeniden doğrula.
         await tracker.refresh()
         guard case .found(let kw) = tracker.status, let scw = tracker.scWindow, kw.isOnScreen else {
             if page != nil || window != nil {
@@ -74,15 +73,6 @@ final class PagePipeline {
             return true
         }
 
-        // Sonra kontrol: yakalama sırasında sekme değiştiyse görüntüyü at.
-        guard await tracker.webWindowStillKindle(kw) else {
-            log.notice("web tab changed during capture; image discarded")
-            page = nil
-            lastThumb = nil
-            onUpdate?()
-            return true
-        }
-
         let frameChanged = window?.frame != kw.frame
         window = kw
 
@@ -94,10 +84,9 @@ final class PagePipeline {
         captureNow = false
         lastThumb = thumb
 
-        let isWeb: Bool = if case .web = kw.source { true } else { false }
         let start = ContinuousClock.now
         let result = await Task.detached(priority: .userInitiated) {
-            try? OCRService.recognize(image, isWebPage: isWeb)
+            try? OCRService.recognize(image)
         }.value
         lastOCRDuration = ContinuousClock.now - start
 

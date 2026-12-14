@@ -20,6 +20,11 @@ final class CaptureGuardTests: XCTestCase {
     func testNonAmazonKindleNameIsDenied() {
         XCTAssertFalse(CaptureGuard.isAllowedKindle(bundleID: "com.evil.kindle", applicationName: "Kindle"))
         XCTAssertFalse(CaptureGuard.isAllowedKindle(bundleID: "com.apple.Safari", applicationName: "Safari"))
+        // Tarayıcılar, IDE'ler ve terminaller adında "Kindle" geçse bile reddedilir.
+        for id in ["com.brave.Browser", "com.google.Chrome", "com.microsoft.VSCode", "com.apple.Terminal",
+                   "com.googlecode.iterm2", "dev.zed.Zed", "com.todesktop.230313mzl4w4u92"] {
+            XCTAssertFalse(CaptureGuard.isAllowedKindle(bundleID: id, applicationName: "Kindle"), id)
+        }
     }
 
     func testIsolationDeniesPermissionPrompts() {
