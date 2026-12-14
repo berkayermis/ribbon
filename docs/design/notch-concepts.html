@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Glossmark · Çentik konseptleri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0d0d0e;
+  --paper: #f4efe6;
+  --hl: #ffd84d;
+  --warm: #ffb45e;
+  --serif: "Newsreader", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+body { background: #e9e4da; color: #1d1b18; margin: 0; }
+main { max-width: 1180px; margin: 0 auto; padding: 56px 32px 96px; }
+header.intro { max-width: 62ch; margin-bottom: 48px; }
+header.intro h1 { font-family: var(--serif); font-weight: 400; font-size: 46px; line-height: 1.05; margin: 0 0 14px; letter-spacing: -0.01em; }
+header.intro p { color: #5b564d; margin: 0 0 8px; font-size: 15px; }
+.hint { font-family: var(--mono); font-size: 12px; color: #8a8377; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 28px; }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+.concept { background: #fbf8f2; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
+.concept .meta { padding: 18px 22px 22px; }
+.concept .num { font-family: var(--mono); font-size: 11px; color: #9a9285; letter-spacing: .08em; }
+.concept h2 { font-family: var(--serif); font-weight: 600; font-size: 22px; margin: 2px 0 6px; }
+.concept p { margin: 0; font-size: 14px; color: #5b564d; line-height: 1.5; }
+.concept .tags { margin-top: 10px; font-family: var(--mono); font-size: 11px; color: #8a8377; }
+
+/* Ekran sahnesi */
+.stage { position: relative; height: 250px; cursor: pointer; overflow: hidden;
+  background: linear-gradient(180deg, #2b2a28 0, #2b2a28 26px, #ece6da 26px); }
+.stage .menubar { position: absolute; inset: 0 0 auto 0; height: 26px; display: flex; align-items: center;
+  justify-content: space-between; padding: 0 14px; font: 11px/1 -apple-system, system-ui, sans-serif; color: #d9d4ca; }
+.stage .page { position: absolute; left: 50%; top: 52px; width: 300px; transform: translateX(-50%);
+  font-family: var(--serif); font-size: 12.5px; line-height: 1.65; color: #4a463f; }
+.stage .page mark { background: color-mix(in srgb, var(--hl) 55%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+.stage .label { position: absolute; right: 12px; bottom: 10px; font-family: var(--mono); font-size: 10px; color: #a39b8d; }
+
+/* Ortak çentik */
+.notch { position: absolute; left: 50%; top: 0; transform: translateX(-50%); background: #000; color: #f2f2f2;
+  width: 180px; height: 26px; border-radius: 0 0 12px 12px; z-index: 5;
+  font: 12px/1.3 -apple-system, system-ui, sans-serif;
+  transition: width .55s cubic-bezier(.2,.9,.25,1), height .55s cubic-bezier(.2,.9,.25,1), border-radius .55s; }
+.notch .ear { position: absolute; top: 7px; width: 12px; height: 12px; opacity: .75; transition: opacity .3s; }
+.notch .ear.l { left: 10px; } .notch .ear.r { right: 10px; }
+.notch .inner { position: absolute; inset: 0; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.stage.open .notch .inner { opacity: 1; transition: opacity .35s .22s; }
+.stage.open .notch .ear { opacity: 0; }
+
+svg.i { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 1 — Ayraç şerit */
+.c1 .notch { overflow: visible; }
+.c1 .ribbon { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); width: 42px; height: 0;
+  background: var(--hl); transition: height .6s cubic-bezier(.2,.9,.25,1); z-index: 4;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 12px), 0 100%); }
+.c1.open .ribbon { height: 118px; }
+.c1 .ribbon span { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-family: var(--serif);
+  color: #3a2f00; font-size: 15px; font-weight: 600; opacity: 0; transition: opacity .3s .35s; }
+.c1 .ribbon small { display: block; font: 9px var(--mono); letter-spacing: .06em; margin-top: 2px; }
+.c1 .ribbon .prog { position: absolute; left: 19px; width: 4px; top: 54px; height: 40px; background: rgba(58,47,0,.18); border-radius: 2px; opacity: 0; transition: opacity .3s .4s; }
+.c1 .ribbon .prog::after { content: ""; position: absolute; inset: auto 0 0 0; height: 62%; background: #3a2f00; border-radius: 2px; }
+.c1.open .ribbon span, .c1.open .ribbon .prog { opacity: 1; }
+
+/* 2 — Mürekkep damlası */
+.c2 .notch { border-radius: 0 0 12px 12px; }
+.c2 .drop { position: absolute; left: 50%; top: 14px; width: 40px; height: 30px; background: #000; transform: translateX(-50%) scale(.2);
+  border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%; transition: transform .7s cubic-bezier(.3,1.4,.4,1), width .7s, height .7s, border-radius .7s; z-index: 4; }
+.c2.open .drop { width: 230px; height: 74px; transform: translateX(-50%) scale(1); border-radius: 38px; top: 26px; }
+.c2 .drop .t { position: absolute; inset: 0; display: flex; align-items: center; gap: 12px; padding: 0 20px; color: #eee;
+  opacity: 0; transition: opacity .3s .45s; font-family: var(--serif); font-size: 15px; }
+.c2.open .drop .t { opacity: 1; }
+.c2 .drop .t i { font-style: normal; font-family: var(--mono); font-size: 10px; color: #8d8d8d; display: block; margin-top: 2px; }
+.c2 .stroke { width: 42px; height: 10px; flex: none; border-radius: 3px; background: var(--hl); transform-origin: left; transform: scaleX(0); transition: transform .5s .6s; }
+.c2.open .stroke { transform: scaleX(1); }
+.c2 .neck { position: absolute; left: 50%; top: 20px; width: 26px; height: 14px; transform: translateX(-50%); background: #000; border-radius: 0 0 50% 50%; z-index: 4; opacity: 0; transition: opacity .3s .1s; }
+.c2.open .neck { opacity: 1; }
+
+/* 3 — Kapsül (yatay) */
+.c3.open .notch { width: 400px; height: 34px; border-radius: 0 0 18px 18px; }
+.c3 .inner { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; }
+.c3 .cover { width: 18px; height: 24px; border-radius: 2px; background: linear-gradient(160deg, #c0392b, #7d1f15); box-shadow: inset -2px 0 0 rgba(0,0,0,.3); margin-top: 6px; }
+.c3 .mid { flex: 1; padding: 6px 0 0 10px; }
+.c3 .mid b { font-weight: 500; font-size: 12px; }
+.c3 .bar { height: 2px; background: #333; border-radius: 2px; margin-top: 3px; width: 150px; }
+.c3 .bar::after { content: ""; display: block; height: 100%; width: 38%; background: #fff; border-radius: 2px; }
+.c3 .dots { display: flex; gap: 6px; margin-top: 6px; }
+.c3 .dots span { width: 6px; height: 6px; border-radius: 50%; background: #5a5a5a; }
+.c3 .dots span.on { background: #e8e8e8; }
+
+/* 4 — Okuma lambası */
+.c4 .cone { position: absolute; left: 50%; top: 26px; width: 380px; height: 220px; transform: translateX(-50%);
+  background: radial-gradient(ellipse 50% 85% at 50% 0, rgba(255,196,110,.55), rgba(255,196,110,0) 70%);
+  opacity: 0; transition: opacity .8s; pointer-events: none; z-index: 3; }
+.c4.open .cone { opacity: 1; }
+.c4 .notch .bulb { position: absolute; left: 50%; bottom: 3px; width: 26px; height: 3px; transform: translateX(-50%); border-radius: 2px; background: #3a3022; transition: background .5s, box-shadow .5s; }
+.c4.open .notch .bulb { background: var(--warm); box-shadow: 0 0 12px 3px rgba(255,180,94,.7); }
+.c4 .whisper { position: absolute; left: 50%; top: 44px; transform: translateX(-50%); z-index: 4; text-align: center;
+  font-family: var(--serif); font-style: italic; color: #5a3d10; font-size: 15px; opacity: 0; transition: opacity .5s .3s; white-space: nowrap; }
+.c4 .whisper small { display: block; font: 10px var(--mono); font-style: normal; color: #8a6a3a; margin-top: 4px; letter-spacing: .05em; }
+.c4.open .whisper { opacity: 1; }
+
+/* 5 — Fiş kartı */
+.c5 .card { position: absolute; left: 50%; top: 26px; width: 250px; height: 132px; transform: translate(-50%, -100%) rotate(-1.5deg);
+  background: var(--paper); border-radius: 2px; z-index: 4; box-shadow: 0 10px 24px rgba(0,0,0,.18);
+  background-image: repeating-linear-gradient(#f4efe6 0 21px, #dbe6ef 21px 22px); background-position: 0 30px;
+  transition: transform .7s cubic-bezier(.2,.9,.25,1); padding: 8px 14px; box-sizing: border-box; font-family: var(--serif); color: #2d2a25; }
+.c5 .card::before { content: ""; position: absolute; left: 0; right: 0; top: 29px; height: 1px; background: #e3a3a3; }
+.c5.open .card { transform: translate(-50%, 0) rotate(-1.5deg); }
+.c5 .card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.c5 .card .row { font-size: 13px; line-height: 22px; display: flex; justify-content: space-between; }
+.c5 .card .row span:last-child { font-family: var(--mono); font-size: 10px; color: #7a7366; }
+
+/* 6 — Sayfanın sözlüğü */
+.c6.open .notch { width: 340px; height: 132px; border-radius: 0 0 22px 22px; }
+.c6 .inner { padding: 32px 20px 0; }
+.c6 .word { font-family: var(--serif); font-size: 22px; line-height: 1; }
+.c6 .word i { font-size: 12px; color: #8c8c8c; margin-left: 6px; font-family: var(--mono); font-style: normal; }
+.c6 .def { font-size: 12px; color: #b9b9b9; margin-top: 6px; }
+.c6 .chips { display: flex; gap: 6px; margin-top: 12px; }
+.c6 .chips span { font-size: 11px; padding: 3px 8px; border-radius: 4px; background: #1b1b1b; color: #cfcfcf; border-bottom: 2px solid var(--hl); }
+
+/* Mevcut */
+.c0.open .notch { width: 360px; height: 140px; border-radius: 0 0 20px 20px; }
+.c0 .inner { padding: 34px 22px 0; font-size: 12px; line-height: 1.9; color: #ddd; }
+.c0 .btns { display: flex; gap: 8px; margin-top: 6px; }
+.c0 .btns span { background: #222; border-radius: 6px; padding: 2px 8px; font-size: 11px; }
+
+section.current { margin-bottom: 40px; display: grid; grid-template-columns: 520px 1fr; gap: 28px; align-items: center; }
+@media (max-width: 900px) { section.current { grid-template-columns: 1fr; } }
+section.current .why { font-size: 14px; color: #5b564d; line-height: 1.6; max-width: 44ch; }
+section.current .why b { color: #1d1b18; }
+h2.sec { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .1em; color: #8a8377; text-transform: uppercase; margin: 0 0 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <h1>Çentik, okurken nasıl görünsün?</h1>
+    <p>Glossmark'ın çentiğe fareyle gelince açılan paneli için altı konsept. Hepsi aynı bilgiyi taşıyor: Kindle bulundu mu, hangi sayfadasın, Claude hazır mı. Ama her biri bunu farklı bir ruhla söylüyor.</p>
+    <p class="hint">Bir ekranın üstüne gel ya da dokun: çentik açılır.</p>
+  </header>
+
+  <section class="current">
+    <article class="concept">
+      <div class="stage c0" data-k>
+        <div class="menubar"><span>Kindle</span><span>10:42</span></div>
+        <div class="notch"><div class="inner">
+          ● Kindle — On the Edge<br>● Sayfa 42 · 650 kelime<br>● Claude hazır
+          <div class="btns"><span>Kurulum</span><span>Kutuları göster</span><span>Çık</span></div>
+        </div></div>
+        <div class="page">But the River had its own logic. In <mark>Las Vegas</mark>, the players at the Global Poker Index tables…</div>
+        <div class="label">şu anki</div>
+      </div>
+    </article>
+    <div class="why">
+      <h2 class="sec">Şu anki tasarım</h2>
+      <b>Neden sönük:</b> bir ayarlar menüsü gibi. Durum satırları, düğmeler, liste. Okuma deneyimine hiçbir şey katmıyor; sadece "çalışıyor muyum" diyor. Aşağıdaki fikirler çentiği bir <b>okuma nesnesine</b> çeviriyor.
+    </div>
+  </section>
+
+  <h2 class="sec">Yeni konseptler</h2>
+  <div class="grid">
+
+    <article class="concept">
+      <div class="stage c1" data-k>
+        <div class="menubar"><span>Kindle</span><span>10:42</span></div>
+        <div class="notch"></div>
+        <div class="ribbon"><span>42<small>SAYFA</small></span><div class="prog"></div></div>
+        <div class="page">But the River had its own logic. In <mark>Las Vegas</mark>, the players at the Global Poker Index tables learned to read…</div>
+      </div>
+      <div class="meta">
+        <div class="num">01</div>
+        <h2>Ayraç şerit</h2>
+        <p>Çentikten aşağı, kitap ayracı gibi sarı bir kurdele sarkar. Üstünde sayfa numarası, altında bölümde ne kadar ilerlediğin. Fosforlu kalemle aynı renk, yani markanın imzası.</p>
+        <div class="tags">en az yer kaplar · en "kitap" hissi</div>
+      </div>
+    </article>
+
+    <article class="concept">
+      <div class="stage c2" data-k>
+        <div class="menubar"><span>Kindle</span><span>10:42</span></div>
+        <div class="notch"></div><div class="neck"></div>
+        <div class="drop"><div class="t"><span class="stroke"></span><div>Sayfa 42 okunuyor<i>3 terim vurgulandı · Claude hazır</i></div></div></div>
+        <div class="page">But the River had its own logic. In <mark>Las Vegas</mark>, the players at the Global Poker Index tables learned to read…</div>
+      </div>
+      <div class="meta">
+        <div class="num">02</div>
+        <h2>Mürekkep damlası</h2>
+        <p>Çentik bir mürekkep damlası gibi yumuşakça aşağı akar ve bir kapsüle dönüşür. İçinde tek cümle ve fosforlu kalem çizgisi kendini çizer. Organik, yaylı bir hareket.</p>
+        <div class="tags">en akıcı animasyon · tek satır bilgi</div>
+      </div>
+    </article>
+
+    <article class="concept">
+      <div class="stage c3" data-k>
+        <div class="menubar"><span>Kindle</span><span>10:42</span></div>
+        <div class="notch"><div class="inner">
+          <div class="cover"></div>
+          <div class="mid"><b>On the Edge</b><div class="bar"></div></div>
+          <div class="dots"><span class="on" title="Kindle"></span><span class="on" title="Sayfa"></span><span class="on" title="Claude"></span></div>
+        </div></div>
+        <div class="page">But the River had its own logic. In <mark>Las Vegas</mark>, the players at the Global Poker Index tables learned to read…</div>
+      </div>
+      <div class="meta">
+        <div class="num">03</div>
+        <h2>Şimdi okunan</h2>
+        <p>Çentik aşağı değil, yana uzar. Müzik çalarlardaki "şimdi çalıyor" gibi: küçük kitap kapağı, ad, ilerleme çizgisi, sağda üç sessiz durum noktası. Sayfayı hiç örtmez.</p>
+        <div class="tags">sayfayı örtmez · en sakin</div>
+      </div>
+    </article>
+
+    <article class="concept">
+      <div class="stage c4" data-k>
+        <div class="menubar"><span>Kindle</span><span>10:42</span></div>
+        <div class="notch"><div class="bulb"></div></div>
+        <div class="cone"></div>
+        <div class="whisper">Sayfa 42 · dinlemeye hazırım<small>SHIFT'İ BASILI TUT</small></div>
+        <div class="page" style="top:96px">But the River had its own logic. In <mark>Las Vegas</mark>, the players at the Global Poker Index tables learned to read…</div>
+      </div>
+      <div class="meta">
+        <div class="num">04</div>
+        <h2>Okuma lambası</h2>
+        <p>Çentiğin altında küçük bir ampul yanar ve sayfaya sıcak bir ışık konisi düşer. Panel yok, kutu yok: bilgi ışığın içinde, italik bir fısıltı olarak görünür.</p>
+        <div class="tags">en yaratıcı · gece okuması için güzel</div>
+      </div>
+    </article>
+
+    <article class="concept">
+      <div class="stage c5" data-k>
+        <div class="menubar"><span>Kindle</span><span>10:42</span></div>
+        <div class="notch"></div>
+        <div class="card">
+          <h3>On the Edge — s. 42</h3>
+          <div class="row"><span>Las Vegas</span><span>yer</span></div>
+          <div class="row"><span>Global Poker Index</span><span>kurum</span></div>
+          <div class="row"><span>Nash equilibria</span><span>kavram</span></div>
+        </div>
+        <div class="page" style="top:170px">…the players at the Global Poker Index tables learned to read…</div>
+      </div>
+      <div class="meta">
+        <div class="num">05</div>
+        <h2>Fiş kartı</h2>
+        <p>Çentiğin altından çizgili bir kütüphane fişi kayarak iner, hafif eğik. Üstünde bu sayfada sorduğun terimler ve türleri. Durum değil, okumanın notu.</p>
+        <div class="tags">en sıcak · sayfanın geçmişini gösterir</div>
+      </div>
+    </article>
+
+    <article class="concept">
+      <div class="stage c6" data-k>
+        <div class="menubar"><span>Kindle</span><span>10:42</span></div>
+        <div class="notch"><div class="inner">
+          <div class="word">DraftKings<i>kurum</i></div>
+          <div class="def">ABD merkezli spor bahis ve fantezi spor şirketi.</div>
+          <div class="chips"><span>Las Vegas</span><span>Nash</span><span>the River</span></div>
+        </div></div>
+        <div class="page" style="top:150px">…the players at the Global Poker Index tables learned to read…</div>
+      </div>
+      <div class="meta">
+        <div class="num">06</div>
+        <h2>Sayfanın sözlüğü</h2>
+        <p>Çentik bir sözlük maddesine dönüşür: son sorduğun kelime büyük serif harflerle, kısa tanımı altında. Altta bu sayfadaki diğer terimler; birine dokununca kartı yeniden açar.</p>
+        <div class="tags">en işlevsel · durum bilgisi sadece sorun olunca</div>
+      </div>
+    </article>
+
+  </div>
+</main>
+<script>
+document.querySelectorAll('[data-k]').forEach(function (s) {
+  s.addEventListener('mouseenter', function () { s.classList.add('open'); });
+  s.addEventListener('mouseleave', function () { s.classList.remove('open'); });
+  s.addEventListener('click', function () { s.classList.toggle('open'); });
+});
+</script>
+</body>
+</html>
