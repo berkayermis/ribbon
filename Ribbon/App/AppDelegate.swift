@@ -65,7 +65,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let view = PermissionsView(state: state) { [weak self] in self?.onboardingWindow?.close() }
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.title = "Ribbon"
-            window.styleMask = [.titled, .closable]
+            window.styleMask = [.titled, .closable, .fullSizeContentView]
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.isMovableByWindowBackground = true
+            window.backgroundColor = NSColor(white: 0.085, alpha: 1)
+            window.setContentSize(PermissionsView.size)
             window.isReleasedWhenClosed = false
             window.center()
             onboardingWindow = window
