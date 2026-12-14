@@ -1,5 +1,8 @@
 import AppKit
 import SwiftUI
+import os
+
+private let log = Logger(subsystem: "com.berkayermis.glossmark", category: "Card")
 
 /// Açıklama kartının paneli (PLAN §3). Odak almaz: Kindle odakta kalır, ok tuşları çalışır.
 @MainActor
@@ -25,7 +28,7 @@ final class CardController {
     func show(_ content: CardContent, windowFrame: NSRect, textBlock: NSRect, anchor: NSRect?) {
         let isNew = self.content?.id != content.id
         self.content = content
-        let view = CardView(content: content) { [weak self] in self?.close() }
+        let view = CardView(content: content) { [weak self] in self?.close(reason: "x button") }
         if let host {
             host.rootView = view
         } else {
@@ -58,15 +61,20 @@ final class CardController {
         }
     }
 
-    func close() {
+    func close(reason: String = "program") {
         guard content != nil else { return }
+        log.info("card closed: \(reason, privacy: .public)")
         content = nil
         removeDismissMonitors()
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.15
             panel.animator().alphaValue = 0
-        }, completionHandler: { [panel] in
-            MainActor.assumeIsolated { panel.orderOut(nil) }
+        }, completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                // Kapanırken kart yeniden açıldıysa gizleme.
+                guard let self, self.content == nil else { return }
+                self.panel.orderOut(nil)
+            }
         })
         onClose?()
     }
@@ -110,13 +118,13 @@ final class CardController {
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.isVisible else { return }
-                if !self.panel.frame.contains(NSEvent.mouseLocation) { self.close() }
+                if !self.panel.frame.contains(NSEvent.mouseLocation) { self.close(reason: "outside click") }
             }
         }) { monitors.append(m) }
         // Esc: sadece Esc tuşunun durumu okunur (kart açıkken).
         escTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                if CGEventSource.keyState(.combinedSessionState, key: 0x35) { self?.close() }
+                if CGEventSource.keyState(.combinedSessionState, key: 0x35) { self?.close(reason: "esc") }
             }
         }
     }

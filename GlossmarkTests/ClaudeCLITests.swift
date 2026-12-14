@@ -37,4 +37,16 @@ final class ClaudeCLITests: XCTestCase {
         }
         XCTAssertFalse(args.contains("--bare"), "--bare abonelik girişini (OAuth) kapatır")
     }
+
+    /// Paradev/terminal değişkenleri claude sürecine geçmemeli.
+    func testEnvironmentIsAllowlisted() {
+        let env = ProcessRunner.cleanEnvironment(from: [
+            "HOME": "/x", "USER": "u", "LANG": "en_US.UTF-8", "LC_ALL": "C",
+            "CLAUDECODE": "1", "CLAUDE_CODE_MESSAGING_TOKEN": "t", "CLAUDE_EFFORT": "max", "CLAUDE_PID": "1",
+            "SUPERSET_HOME_DIR": "/s", "SUPERSET_AGENT_HOOK_PORT": "1", "SUPERSET_ACCOUNT_ATTRIBUTION_TOKEN": "t",
+            "TERM_PROGRAM": "x", "ANTHROPIC_API_KEY": "k", "GH_TOKEN": "t", "AWS_SECRET_ACCESS_KEY": "s",
+        ])
+        XCTAssertEqual(Set(env.keys), ["HOME", "USER", "LANG", "LC_ALL", "PATH"])
+        XCTAssertTrue(env["PATH"]!.contains("/.local/bin"))
+    }
 }

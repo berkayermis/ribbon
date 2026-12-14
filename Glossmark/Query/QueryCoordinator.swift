@@ -144,6 +144,7 @@ final class QueryCoordinator {
         var changed = false
         if let h = highlight, h.pageHash != hash { highlight = nil; changed = true }
         if card != nil, cardPageHash != nil, cardPageHash != hash {
+            Logger(subsystem: "com.berkayermis.glossmark", category: "QueryCoordinator").info("card dropped: page changed")
             task?.cancel()
             card = nil
             changed = true

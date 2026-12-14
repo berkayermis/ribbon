@@ -70,7 +70,8 @@ final class OverlayController {
         pipeline.isAttentive = !highlightRects.isEmpty || query.card != nil
         guard let window = pipeline.window, let page = pipeline.page, Self.isFrontmost(window) else {
             panel.orderOut(nil)
-            hideCard()
+            hideCard(reason: pipeline.window == nil ? "no window" : pipeline.page == nil ? "no page"
+                     : "not frontmost: \(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "nil")")
             return
         }
         let mapper = CoordinateMapper.current(windowFrame: window.frame)
@@ -89,7 +90,7 @@ final class OverlayController {
 
     private func updateCard(page: PageModel, mapper: CoordinateMapper, highlightRects: [CGRect]) {
         guard let content = query.card else {
-            hideCard()
+            hideCard(reason: "query card nil")
             return
         }
         let windowFrame = mapper.appKitWindowFrame
@@ -105,18 +106,20 @@ final class OverlayController {
                   anchor: anchorRect)
     }
 
-    private func hideCard() {
+    private func hideCard(reason: String) {
         guard card.isVisible else { return }
         shownCard = nil
         let onClose = card.onClose
         card.onClose = nil        // programla kapatma: soru durumunu değiştirme
-        card.close()
+        card.close(reason: reason)
         card.onClose = onClose
     }
 
     /// Overlay sadece Kindle (veya Kindle sekmesi açık tarayıcı) öndeyken görünür.
     private static func isFrontmost(_ window: KindleWindowTracker.KindleWindow) -> Bool {
-        NSWorkspace.shared.frontmostApplication?.bundleIdentifier == window.bundleID
+        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        // Glossmark'ın kendi paneli (kart, çentik) öne gelse bile Kindle okunuyor sayılır.
+        return front == window.bundleID || front == Bundle.main.bundleIdentifier
     }
 }
 

@@ -14,16 +14,19 @@ struct ProcessResult: Sendable {
 enum ProcessRunner {
     /// GUI uygulamaları shell ortamını almaz. Alt süreçler için temiz bir ortam kurar.
     /// İç içe Claude Code oturumu sanılmasın diye `CLAUDECODE` / `CLAUDE_CODE_*` değişkenleri atılır.
-    static func cleanEnvironment() -> [String: String] {
-        var env = ProcessInfo.processInfo.environment
-        for key in env.keys where key == "CLAUDECODE" || key.hasPrefix("CLAUDE_CODE_") {
-            env.removeValue(forKey: key)
-        }
+    /// Alt süreçlere sadece izin listesindeki değişkenler geçer (varsayılan: reddet).
+    /// Glossmark bir terminalden veya Paradev'den açılırsa onların değişkenleri (CLAUDE_*, SUPERSET_*,
+    /// token'lar, hook adresleri) `claude` sürecine sızmaz. Sızarsa o araçlar `claude`'u kendi ajanı sanar.
+    nonisolated static let allowedEnvironmentKeys: Set<String> = [
+        "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "__CF_USER_TEXT_ENCODING",
+    ]
+
+    static func cleanEnvironment(from source: [String: String] = ProcessInfo.processInfo.environment) -> [String: String] {
+        var env = source.filter { allowedEnvironmentKeys.contains($0.key) || $0.key.hasPrefix("LC_") }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
-        let extra = ["\(home)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]
-        let current = env["PATH"].map { $0.split(separator: ":").map(String.init) } ?? []
-        env["PATH"] = (current + extra.filter { !current.contains($0) }).joined(separator: ":")
         env["HOME"] = home
+        env["PATH"] = ["\(home)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin",
+                       "/usr/bin", "/bin", "/usr/sbin", "/sbin"].joined(separator: ":")
         return env
     }
 
