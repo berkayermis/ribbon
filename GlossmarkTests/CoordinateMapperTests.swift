@@ -45,3 +45,27 @@ final class CoordinateMapperTests: XCTestCase {
                        CGRect(x: 100, y: 100, width: 300, height: 200))
     }
 }
+
+@MainActor
+final class CoverageTests: XCTestCase {
+    let kindle = CGRect(x: 100, y: 100, width: 800, height: 600)
+
+    func testNothingAbove() {
+        XCTAssertEqual(OverlayController.coveredFraction(of: kindle, by: []), 0)
+    }
+
+    func testFullyCovered() {
+        XCTAssertEqual(OverlayController.coveredFraction(of: kindle, by: [CGRect(x: 0, y: 0, width: 2000, height: 2000)]), 1)
+    }
+
+    func testSideBySide() {
+        // Paradev yanında duruyor, Kindle'a değmiyor.
+        XCTAssertEqual(OverlayController.coveredFraction(of: kindle, by: [CGRect(x: 900, y: 0, width: 600, height: 900)]), 0)
+    }
+
+    func testHalfCovered() {
+        let f = OverlayController.coveredFraction(of: kindle, by: [CGRect(x: 500, y: 0, width: 1000, height: 2000)])
+        XCTAssertEqual(f, 0.5, accuracy: 0.05)
+    }
+}
+

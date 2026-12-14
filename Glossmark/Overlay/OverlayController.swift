@@ -68,7 +68,7 @@ final class OverlayController {
             return LocalMatcher.lineRects(for: h.match, in: page)
         }()
         pipeline.isAttentive = !highlightRects.isEmpty || query.card != nil
-        guard let window = pipeline.window, let page = pipeline.page, Self.isFrontmost(window) else {
+        guard let window = pipeline.window, let page = pipeline.page, Self.isReadable(window) else {
             panel.orderOut(nil)
             hideCard(reason: pipeline.window == nil ? "no window" : pipeline.page == nil ? "no page"
                      : "not frontmost: \(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "nil")")
@@ -116,10 +116,46 @@ final class OverlayController {
     }
 
     /// Overlay sadece Kindle (veya Kindle sekmesi açık tarayıcı) öndeyken görünür.
-    private static func isFrontmost(_ window: KindleWindowTracker.KindleWindow) -> Bool {
+    /// Kart ve vurgu ne zaman görünür?
+    /// - Kindle (veya Glossmark'ın kendi paneli) öndeyse: evet.
+    /// - Başka bir uygulama odağı aldıysa ama Kindle penceresini örtmüyorsa: evet. Örneğin bir uygulama
+    ///   pencere açmadan odağı alır; Kindle ekranda aynen durur, kart kaybolmamalı.
+    /// - Başka bir pencere Kindle'ı örtüyorsa: hayır.
+    private static func isReadable(_ window: KindleWindowTracker.KindleWindow) -> Bool {
         let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        // Glossmark'ın kendi paneli (kart, çentik) öne gelse bile Kindle okunuyor sayılır.
-        return front == window.bundleID || front == Bundle.main.bundleIdentifier
+        if front == window.bundleID || front == Bundle.main.bundleIdentifier { return true }
+        return !isCovered(window)
+    }
+
+    /// Kindle penceresinin üstündeki normal pencerelerin çerçevelerine bakar.
+    /// Güvenlik: sadece katman, sahip PID ve çerçeve okunur; başlık ve içerik okunmaz.
+    private static func isCovered(_ window: KindleWindowTracker.KindleWindow) -> Bool {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenAboveWindow, .excludeDesktopElements],
+                                                    window.windowID) as? [[String: Any]] else { return true }
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let frames: [CGRect] = list.compactMap { info in
+            guard (info[kCGWindowLayer as String] as? Int) == 0,
+                  (info[kCGWindowOwnerPID as String] as? Int32) != ownPID,
+                  let b = info[kCGWindowBounds as String] as? NSDictionary,
+                  let r = CGRect(dictionaryRepresentation: b) else { return nil }
+            return r
+        }
+        return coveredFraction(of: window.frame, by: frames) > 0.25
+    }
+
+    /// Pencerenin, üstteki çerçevelerle örtülen yaklaşık oranı (örnekleme ile, 0...1).
+    nonisolated static func coveredFraction(of target: CGRect, by frames: [CGRect]) -> Double {
+        guard target.width > 0, target.height > 0, !frames.isEmpty else { return 0 }
+        let n = 24
+        var hit = 0
+        for i in 0..<n {
+            for j in 0..<n {
+                let p = CGPoint(x: target.minX + (Double(i) + 0.5) / Double(n) * target.width,
+                                y: target.minY + (Double(j) + 0.5) / Double(n) * target.height)
+                if frames.contains(where: { $0.contains(p) }) { hit += 1 }
+            }
+        }
+        return Double(hit) / Double(n * n)
     }
 }
 
