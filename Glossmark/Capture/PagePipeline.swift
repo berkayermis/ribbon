@@ -15,6 +15,9 @@ final class PagePipeline {
     static let idleInterval: Duration = .seconds(2)
     /// Bu farkın altında görüntü aynı sayılır, OCR çalışmaz.
     static let diffThreshold = 1.5
+    /// Bu farkın üstünde (sayfa çevirme gibi büyük değişim) işaretler OCR beklenmeden söner.
+    /// Kindle araç çubuğu gibi küçük değişimler bunun altında kalır.
+    static let bigChangeThreshold = 6.0
 
     private(set) var page: PageModel?
     /// Sayfanın yakalandığı andaki Kindle penceresi.
@@ -82,14 +85,17 @@ final class PagePipeline {
         }
 
         let frameChanged = window?.frame != kw.frame
+        // Boyut değişirse metin yeniden akar; sadece taşınma normalize kutuları değiştirmez.
+        let sizeChanged = window.map { $0.frame.size != kw.frame.size } ?? true
         window = kw
 
         let thumb = ImageDiff.thumbnail(image)
-        if !captureNow, page != nil, let last = lastThumb, ImageDiff.difference(last, thumb) < Self.diffThreshold {
+        let diff = lastThumb.map { ImageDiff.difference($0, thumb) } ?? .infinity
+        if !captureNow, page != nil, diff < Self.diffThreshold {
             if frameChanged { onUpdate?() }
             return true
         }
-        if page != nil, lastThumb != nil { onVisualChange?() }
+        if page != nil, lastThumb != nil, diff >= Self.bigChangeThreshold, !frameChanged { onVisualChange?() }
         captureNow = false
         lastThumb = thumb
 
@@ -100,10 +106,14 @@ final class PagePipeline {
         lastOCRDuration = ContinuousClock.now - start
 
         guard let result else { return true }
-        if result.hash != page?.hash {
-            pageChangeCount += 1
-            log.info("page changed: \(result.words.count) words, page \(result.pageNumber ?? -1), ocr \(self.lastOCRDuration?.description ?? "?", privacy: .public)")
+        if let current = page, !sizeChanged, current.isSamePage(as: result) {
+            // Aynı sayfa (OCR gürültüsü, araç çubuğu): eski modeli tut. Hash, kelime indeksleri ve
+            // vurgu kararlı kalır; kart kapanmaz.
+            onUpdate?()
+            return true
         }
+        pageChangeCount += 1
+        log.info("page changed: \(result.words.count) words, page \(result.pageNumber ?? -1), diff \(String(format: "%.1f", diff), privacy: .public), ocr \(self.lastOCRDuration?.description ?? "?", privacy: .public)")
         page = result
         onUpdate?()
         return true
