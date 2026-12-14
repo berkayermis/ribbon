@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Glossmark · Kart konseptleri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --hl: #ffd84d;
+  --serif: "Newsreader", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --hand: "Caveat", "Bradley Hand", cursive;
+}
+body { background: #e9e4da; color: #1d1b18; margin: 0; }
+main { max-width: 1220px; margin: 0 auto; padding: 56px 32px 96px; }
+header.intro { max-width: 64ch; margin-bottom: 44px; }
+header.intro h1 { font-family: var(--serif); font-weight: 400; font-size: 46px; line-height: 1.05; margin: 0 0 14px; }
+header.intro p { color: #5b564d; margin: 0 0 8px; font-size: 15px; }
+.hint { font-family: var(--mono); font-size: 12px; color: #8a8377; }
+h2.sec { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .1em; color: #8a8377; text-transform: uppercase; margin: 0 0 14px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 28px; }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+.concept { background: #fbf8f2; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
+.meta { padding: 18px 22px 22px; }
+.num { font-family: var(--mono); font-size: 11px; color: #9a9285; letter-spacing: .08em; }
+.meta h2 { font-family: var(--serif); font-weight: 600; font-size: 22px; margin: 2px 0 6px; }
+.meta p { margin: 0; font-size: 14px; color: #5b564d; line-height: 1.5; }
+.tags { margin-top: 10px; font-family: var(--mono); font-size: 11px; color: #8a8377; }
+
+/* Kindle sahnesi (koyu tema) */
+.stage { position: relative; height: 420px; overflow: hidden; background: #141414; cursor: pointer; }
+.stage.light { background: #f6f1e7; }
+.kpage { position: absolute; left: 34px; top: 40px; width: 270px; font-family: var(--serif); font-size: 13.5px; line-height: 1.75; color: #bdbdbd; }
+.light .kpage { color: #3f3b35; }
+.kpage .hl { background: color-mix(in srgb, var(--hl) 42%, transparent); color: #fff; border-radius: 2px; padding: 0 1px; }
+.light .kpage .hl { color: inherit; background: color-mix(in srgb, var(--hl) 65%, transparent); }
+
+.card { position: absolute; opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .45s cubic-bezier(.2,.9,.25,1); }
+.stage.open .card { opacity: 1; transform: none; }
+.map { height: 112px; border-radius: 8px; position: relative; overflow: hidden;
+  background:
+    radial-gradient(circle at 58% 46%, #f0c75e 0 5px, transparent 6px),
+    linear-gradient(115deg, transparent 0 40%, rgba(255,255,255,.35) 40% 41%, transparent 41%),
+    linear-gradient(20deg, transparent 0 62%, rgba(255,255,255,.28) 62% 63%, transparent 63%),
+    radial-gradient(ellipse at 30% 70%, #cdd9b8 0 25%, transparent 26%),
+    radial-gradient(ellipse at 75% 25%, #e3d6b8 0 30%, transparent 31%),
+    #e8e1cf; }
+.map::after { content: "NV, United States"; position: absolute; left: 7px; bottom: 6px; font: 500 9.5px -apple-system, system-ui, sans-serif; color: #333; background: rgba(255,255,255,.75); padding: 2px 6px; border-radius: 8px; }
+.map.dark { background:
+    radial-gradient(circle at 58% 46%, #f0c75e 0 5px, transparent 6px),
+    linear-gradient(115deg, transparent 0 40%, rgba(255,255,255,.12) 40% 41%, transparent 41%),
+    radial-gradient(ellipse at 30% 70%, #2b3328 0 25%, transparent 26%),
+    radial-gradient(ellipse at 75% 25%, #342f26 0 30%, transparent 31%),
+    #23221f; }
+.map.dark::after { color: #ddd; background: rgba(0,0,0,.55); }
+.label { position: absolute; right: 12px; bottom: 10px; font-family: var(--mono); font-size: 10px; color: #6b6b6b; }
+
+/* 0 — Şu anki */
+.c0 .card { right: 26px; top: 30px; width: 250px; padding: 14px; border-radius: 13px; background: rgba(48,48,50,.92); color: #eee;
+  font: 12px/1.45 -apple-system, system-ui, sans-serif; box-shadow: 0 10px 28px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.07); }
+.c0 .pill { display: inline-block; font-size: 10px; color: #aaa; background: rgba(255,255,255,.08); padding: 1px 7px; border-radius: 9px; }
+.c0 h3 { margin: 6px 0 8px; font-size: 15px; }
+.c0 .map { margin-bottom: 8px; }
+.c0 small { display: block; margin-top: 8px; font-size: 9px; letter-spacing: .06em; color: #999; font-weight: 600; }
+.c0 .muted { color: #aaa; }
+
+/* 1 — Kenar notu */
+.c1 .card { right: 22px; top: 58px; width: 230px; color: #e9e1c9; font-family: var(--serif); }
+.c1 .card .k { font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; color: #c9a93c; }
+.c1 .card h3 { font-weight: 400; font-style: italic; font-size: 24px; margin: 2px 0 8px; color: #f4ecd2; }
+.c1 .card p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.55; color: #cfc8b4; }
+.c1 .card .map { height: 96px; opacity: .9; filter: grayscale(.25); }
+.c1 svg.link { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.c1 svg.link path { fill: none; stroke: var(--hl); stroke-width: 1.2; stroke-dasharray: 260; stroke-dashoffset: 260; transition: stroke-dashoffset .8s .1s ease-out; opacity: .75; }
+.c1.open svg.link path { stroke-dashoffset: 0; }
+.c1 .card .rule { width: 26px; height: 2px; background: var(--hl); margin-bottom: 10px; }
+
+/* 2 — Fiş kartı */
+.c2 .card { right: 26px; top: 34px; width: 252px; padding: 12px 16px 14px; background: #f4efe6; color: #2d2a25; border-radius: 2px;
+  transform: rotate(-1.2deg) translateY(10px); box-shadow: 0 14px 30px rgba(0,0,0,.45);
+  background-image: repeating-linear-gradient(#f4efe6 0 21px, #d9e4ee 21px 22px); background-position: 0 44px; font-family: var(--serif); }
+.c2.open .card { transform: rotate(-1.2deg); }
+.c2 .card::before { content: ""; position: absolute; left: 0; right: 0; top: 43px; height: 1px; background: #e2a0a0; }
+.c2 .card .top { display: flex; justify-content: space-between; align-items: baseline; height: 32px; }
+.c2 .card h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.c2 .card .k { font-family: var(--mono); font-size: 9.5px; color: #8a8173; letter-spacing: .06em; }
+.c2 .card p { margin: 10px 0 0; font-size: 13px; line-height: 22px; }
+.c2 .card .map { height: 88px; margin-top: 10px; border-radius: 2px; filter: sepia(.25); }
+.c2 .card .note { font-family: var(--hand); font-size: 17px; color: #3a5a8c; line-height: 22px; margin-top: 6px; }
+
+/* 3 — Sözlük maddesi */
+.c3 .card { right: 22px; top: 26px; width: 262px; padding: 18px 18px 16px; background: #0c0c0c; color: #eee; border-radius: 16px;
+  border: 1px solid #262626; box-shadow: 0 18px 40px rgba(0,0,0,.6); font-family: var(--serif); }
+.c3 .card h3 { margin: 0; font-size: 27px; font-weight: 400; letter-spacing: -.01em; }
+.c3 .card .k { font-family: var(--mono); font-size: 10px; color: #8e8e8e; margin: 4px 0 12px; }
+.c3 .card .k b { color: var(--hl); font-weight: 500; }
+.c3 .card ol { margin: 0 0 12px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: #d6d6d6; }
+.c3 .card ol li::marker { color: #777; font-family: var(--mono); font-size: 10px; }
+.c3 .card .map { height: 96px; }
+.c3 .card .book { margin-top: 12px; padding-top: 10px; border-top: 1px solid #222; font-size: 12.5px; color: #a8a8a8; font-style: italic; }
+
+/* 4 — Ayraçtan inen */
+.c4 .ribbon { position: absolute; left: 50%; top: 0; width: 40px; height: 0; transform: translateX(-50%); background: var(--hl); transition: height .45s cubic-bezier(.2,.9,.25,1); }
+.c4.open .ribbon { height: 34px; }
+.c4 .notch { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 150px; height: 22px; background: #000; border-radius: 0 0 10px 10px; z-index: 3; }
+.c4 .card { left: 50%; top: 34px; width: 330px; transform: translate(-50%, -14px); background: var(--hl); color: #2c2400; padding: 14px 18px 16px;
+  border-radius: 3px 3px 14px 14px; font-family: var(--serif); box-shadow: 0 16px 36px rgba(0,0,0,.45); transition-delay: .2s; }
+.c4.open .card { transform: translate(-50%, 0); }
+.c4 .card .k { font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; opacity: .65; }
+.c4 .card h3 { margin: 2px 0 6px; font-size: 21px; font-weight: 600; }
+.c4 .card p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.5; }
+.c4 .card .map { height: 92px; border-radius: 6px; }
+.c4 .kpage { top: 318px; left: 50%; transform: translateX(-50%); width: 340px; }
+
+/* 5 — Alt bant */
+.c5 .card { left: 20px; right: 20px; bottom: 18px; height: 128px; display: grid; grid-template-columns: 1fr 170px; gap: 16px; padding: 14px 16px;
+  background: rgba(30,30,30,.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: #eee; border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.06); font: 12.5px/1.5 -apple-system, system-ui, sans-serif; transform: translateY(30px); }
+.c5.open .card { transform: none; }
+.c5 .card h3 { margin: 0 0 4px; font: 600 16px var(--serif); }
+.c5 .card h3 span { font: 400 10px var(--mono); color: #9a9a9a; margin-left: 8px; }
+.c5 .card p { margin: 0; color: #c9c9c9; }
+.c5 .card .map { height: 100%; }
+
+/* 6 — Kalem notu */
+.c6 .card { right: 20px; top: 40px; width: 240px; color: #f1e7c4; font-family: var(--hand); }
+.c6 .card h3 { margin: 0; font-size: 32px; font-weight: 600; line-height: 1; color: #ffe27a; }
+.c6 .card p { margin: 8px 0 10px; font-size: 21px; line-height: 1.15; color: #e8dfc2; }
+.c6 .card .map { height: 92px; border-radius: 4px; transform: rotate(1.5deg); box-shadow: 0 6px 16px rgba(0,0,0,.5); border: 4px solid #f4efe6; }
+.c6 svg.ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.c6 svg.ink path { fill: none; stroke: #ffe27a; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 400; stroke-dashoffset: 400; transition: stroke-dashoffset 1s ease-out; }
+.c6.open svg.ink path { stroke-dashoffset: 0; }
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <h1>Açıklama kartı nasıl görünsün?</h1>
+    <p>Soruyu sorunca açılan kart için altı varyant. İçerik hepsinde aynı: "Where is Las Vegas?" sorusunun cevabı ve harita. En üstte karşılaştırma için şu anki kart var.</p>
+    <p class="hint">Bir ekranın üstüne gel ya da dokun: kart açılır.</p>
+  </header>
+
+  <h2 class="sec">Şu anki</h2>
+  <div class="grid" style="margin-bottom:40px">
+    <article class="concept">
+      <div class="stage c0" data-k>
+        <div class="kpage">Big casinos had once been the only game in <span class="hl">Las Vegas</span>. Now DraftKings ran ads during every game, and the Global Poker Index ranked players like tennis pros…</div>
+        <div class="card">
+          <span class="pill">⌖ Yer</span>
+          <h3>Las Vegas</h3>
+          <div class="map dark"></div>
+          <div>Nevada'nın en büyük şehri; kumarhaneleri ve eğlence sektörüyle bilinir.</div>
+          <small>BU KİTAPTA</small>
+          <div class="muted">Kumarın ana merkezi olarak, çevrimiçi bahisle karşılaştırılıyor.</div>
+        </div>
+        <div class="label">şu anki</div>
+      </div>
+      <div class="meta"><div class="num">00</div><h2>Gri kutu</h2><p>Sistem malzemesi, küçük sans yazı, etiket hapı. Çalışıyor ama her uygulamada görülebilecek bir pencere gibi; Glossmark'ın sarı ayracıyla bağı yok.</p></div>
+    </article>
+  </div>
+
+  <h2 class="sec">Varyantlar</h2>
+  <div class="grid">
+
+    <article class="concept">
+      <div class="stage c1" data-k>
+        <svg class="link" viewBox="0 0 560 420" preserveAspectRatio="none"><path d="M 96 80 C 150 96, 250 92, 306 66" /></svg>
+        <div class="kpage">Big casinos had once been the only game in <span class="hl">Las Vegas</span>. Now DraftKings ran ads during every game, and the Global Poker Index ranked players like tennis pros…</div>
+        <div class="card">
+          <div class="rule"></div>
+          <div class="k">YER · NEVADA</div>
+          <h3>Las Vegas</h3>
+          <p>Nevada'nın en büyük şehri; kumarhaneleri ve gece hayatıyla bilinir.</p>
+          <div class="map dark"></div>
+        </div>
+      </div>
+      <div class="meta"><div class="num">01</div><h2>Kenar notu</h2><p>Kutu yok. Kart, sayfanın kenarına yazılmış bir not gibi duruyor: italik serif başlık, ince sarı bir çizgi vurgulanan kelimeden nota akıyor. Kitabın içinde kalıyor hissi.</p><div class="tags">en sade · en "kitap"</div></div>
+    </article>
+
+    <article class="concept">
+      <div class="stage c2" data-k>
+        <div class="kpage">Big casinos had once been the only game in <span class="hl">Las Vegas</span>. Now DraftKings ran ads during every game, and the Global Poker Index ranked players like tennis pros…</div>
+        <div class="card">
+          <div class="top"><h3>Las Vegas</h3><span class="k">YER</span></div>
+          <p>Nevada'nın en büyük şehri; kumarhaneleri ve eğlence sektörüyle bilinir.</p>
+          <div class="map"></div>
+          <div class="note">→ kitapta: kumarın eski merkezi</div>
+        </div>
+      </div>
+      <div class="meta"><div class="num">02</div><h2>Fiş kartı</h2><p>Çizgili bir kütüphane fişi, hafif eğik. "Bu kitapta" kısmı mavi mürekkeple elle yazılmış bir not gibi. Koyu Kindle sayfasında sıcak bir kâğıt parçası.</p><div class="tags">en sıcak · en karakterli</div></div>
+    </article>
+
+    <article class="concept">
+      <div class="stage c3" data-k>
+        <div class="kpage">Big casinos had once been the only game in <span class="hl">Las Vegas</span>. Now DraftKings ran ads during every game, and the Global Poker Index ranked players like tennis pros…</div>
+        <div class="card">
+          <h3>Las Vegas</h3>
+          <div class="k"><b>yer</b> · Nevada, ABD</div>
+          <ol><li>Nevada'nın en büyük şehri; kumarhaneleriyle bilinir.</li><li>Kitapta: kumarın eski merkezi, çevrimiçi bahisle kıyaslanıyor.</li></ol>
+          <div class="map dark"></div>
+        </div>
+      </div>
+      <div class="meta"><div class="num">03</div><h2>Sözlük maddesi</h2><p>Simsiyah, büyük serif başlık, altında tür ve yer. Tanım ve "bu kitapta" numaralı maddeler hâlinde, sözlükteki gibi. Okunaklı ve ciddi.</p><div class="tags">en okunaklı · en düzenli</div></div>
+    </article>
+
+    <article class="concept">
+      <div class="stage c4" data-k>
+        <div class="notch"></div><div class="ribbon"></div>
+        <div class="card">
+          <div class="k">YER · NEVADA, ABD</div>
+          <h3>Las Vegas</h3>
+          <p>Nevada'nın en büyük şehri. Kitapta: kumarın eski merkezi, çevrimiçi bahisle kıyaslanıyor.</p>
+          <div class="map"></div>
+        </div>
+        <div class="kpage">Big casinos had once been the only game in <span class="hl">Las Vegas</span>. Now DraftKings ran ads…</div>
+      </div>
+      <div class="meta"><div class="num">04</div><h2>Ayraçtan inen</h2><p>Kart yanda açılmaz: çentikteki sarı ayraç uzar ve ucunda kart açılır. Çentik, ayraç ve kart tek bir nesne olur. Sayfanın üst kısmını örter.</p><div class="tags">çentikle bütün · en tutarlı</div></div>
+    </article>
+
+    <article class="concept">
+      <div class="stage c5" data-k>
+        <div class="kpage">Big casinos had once been the only game in <span class="hl">Las Vegas</span>. Now DraftKings ran ads during every game, and the Global Poker Index ranked players like tennis pros, and the River had its own logic…</div>
+        <div class="card">
+          <div><h3>Las Vegas<span>yer · Nevada</span></h3><p>Nevada'nın en büyük şehri; kumarhaneleriyle bilinir. Kitapta: kumarın eski merkezi, çevrimiçi bahisle kıyaslanıyor.</p></div>
+          <div class="map dark"></div>
+        </div>
+      </div>
+      <div class="meta"><div class="num">05</div><h2>Alt bant</h2><p>Kindle penceresinin altından buzlu cam bir bant yükselir: solda metin, sağda harita. Metnin üstünü hiç örtmez, film altyazısı gibi.</p><div class="tags">sayfayı en az örter · geniş harita</div></div>
+    </article>
+
+    <article class="concept">
+      <div class="stage c6" data-k>
+        <svg class="ink" viewBox="0 0 560 420" preserveAspectRatio="none">
+          <path d="M 44 70 C 30 62, 84 56, 100 66 C 114 76, 98 92, 64 92 C 34 92, 24 80, 48 69" />
+          <path d="M 104 76 C 170 70, 240 58, 300 56 M 290 50 L 302 56 L 291 63" />
+        </svg>
+        <div class="kpage">Big casinos had once been the only game in <span class="hl" style="background:none;color:#fff">Las Vegas</span>. Now DraftKings ran ads during every game, and the Global Poker Index ranked players like tennis pros…</div>
+        <div class="card">
+          <h3>Las Vegas</h3>
+          <p>Nevada'nın en büyük şehri. Kitapta: kumarın eski merkezi.</p>
+          <div class="map"></div>
+        </div>
+      </div>
+      <div class="meta"><div class="num">06</div><h2>Kalem notu</h2><p>Glossmark kelimenin etrafına elle bir daire çizer, bir okla yana not yazar. Harita yapıştırılmış bir polaroid gibi. Senin "kalemle çiziyormuşum gibi" fikrine en yakın olan.</p><div class="tags">en canlı · grafik işaretleme ile aynı dil</div></div>
+    </article>
+
+  </div>
+</main>
+<script>
+document.querySelectorAll('[data-k]').forEach(function (s) {
+  s.addEventListener('mouseenter', function () { s.classList.add('open'); });
+  s.addEventListener('mouseleave', function () { s.classList.remove('open'); });
+  s.addEventListener('click', function () { s.classList.toggle('open'); });
+});
+</script>
+</body>
+</html>
