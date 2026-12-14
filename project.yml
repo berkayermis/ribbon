@@ -1,0 +1,62 @@
+name: Glossmark
+options:
+  bundleIdPrefix: com.berkayermis
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+targets:
+  Glossmark:
+    type: application
+    platform: macOS
+    sources:
+      - path: Glossmark
+    info:
+      path: Glossmark/Info.plist
+      properties:
+        CFBundleDisplayName: Glossmark
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSUIElement: true
+        LSMinimumSystemVersion: "14.0"
+        NSMicrophoneUsageDescription: "Glossmark, tuşu basılı tuttuğunda sorduğun soruyu duymak için mikrofonu kullanır."
+        NSSpeechRecognitionUsageDescription: "Glossmark, sorunu cihaz üstünde yazıya dökmek için konuşma tanımayı kullanır."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.berkayermis.glossmark
+        PRODUCT_NAME: Glossmark
+        CODE_SIGN_STYLE: Manual
+        # Sabit dev sertifikası: TCC izinleri her build'de sıfırlanmasın.
+        CODE_SIGN_IDENTITY: "7BF5D0789212D33ED1EE8B7C6F349DFFA1B4D72C"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: NO
+        ENABLE_APP_SANDBOX: NO
+  GlossmarkTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: GlossmarkTests
+    dependencies:
+      - target: Glossmark
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.berkayermis.glossmark.tests
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "7BF5D0789212D33ED1EE8B7C6F349DFFA1B4D72C"
+        DEVELOPMENT_TEAM: ""
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Glossmark.app/Contents/MacOS/Glossmark"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  Glossmark:
+    build:
+      targets:
+        Glossmark: all
+        GlossmarkTests: [test]
+    test:
+      targets:
+        - GlossmarkTests

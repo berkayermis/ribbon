@@ -1,0 +1,40 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let state = AppState()
+    private var onboardingWindow: NSWindow?
+
+    private var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard !isRunningTests else { return }
+        state.start()
+        state.permissions.refresh()
+        if !state.permissions.allRequiredGranted {
+            showOnboarding()
+        }
+        // claude kontrolü bitince sorun varsa onboarding'i aç.
+        Task {
+            await state.checkClaude()
+            if state.claudeHealth?.isOK != true { showOnboarding() }
+        }
+    }
+
+    func showOnboarding() {
+        if onboardingWindow == nil {
+            let view = PermissionsView(state: state) { [weak self] in self?.onboardingWindow?.close() }
+            let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+            window.title = "Glossmark"
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            onboardingWindow = window
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        onboardingWindow?.makeKeyAndOrderFront(nil)
+    }
+}

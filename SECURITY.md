@@ -1,0 +1,37 @@
+# Glossmark güvenlik kuralları
+
+Varsayılan karar **reddet**. Glossmark sadece Kindle sayfasını görür. Başka hiçbir şeyi görmez, okumaz, göndermez.
+
+## 1. Ekran yakalama (`Capture/CaptureGuard.swift`)
+- Sadece tek bir pencere yakalanır: `SCContentFilter(desktopIndependentWindow:)`. Ekranın geri kalanı görüntüye girmez.
+- Pencerenin uygulaması `CaptureGuard.isAllowedKindle` kontrolünden geçmelidir:
+  - Uygulama adı "Kindle" içermeli.
+  - Bundle id `com.amazon.` ile başlamalı.
+  - Bundle id reddedilenler listesinde olmamalı.
+- Reddedilenler listesi (adı "Kindle" olsa bile): Passwords, Keychain Access, System Settings, 1Password (7 ve 8), Bitwarden, Dashlane, LastPass, KeePassXC, KeePassium, Enpass, Proton Pass, NordPass, RoboForm, Keeper.
+- Ekran görüntüleri diske yazılmaz ve hiçbir yere gönderilmez.
+
+## 2. Claude çağrıları (`Claude/ClaudeCLI.swift`)
+- Claude'a sadece OCR ile okunan sayfa metni gider.
+- `claude` süreci boş bir dizinde çalışır: `~/Library/Application Support/Glossmark/claude-cwd`.
+- Bayraklar (hepsi `claude --help` ile doğrulandı):
+  - `--safe-mode`: CLAUDE.md, hook, plugin, skill, MCP kapalı.
+  - `--setting-sources ""`: ayar dosyaları yüklenmez.
+  - `--strict-mcp-config` + boş `--mcp-config`: MCP yok.
+  - `--tools ""`: hiçbir araç yok. Claude dosya okuyamaz, komut çalıştıramaz, web'e çıkamaz.
+  - `--permission-prompts none`: izin isteyen her şey otomatik reddedilir.
+  - `--no-session-persistence`: oturum diske yazılmaz.
+- Alt sürecin ortamından `CLAUDECODE` ve `CLAUDE_CODE_*` değişkenleri silinir.
+
+## 3. Sonraki aşamalarda uygulanacak kurallar
+- **M1/M4 — gizli bilgi süzgeci:** OCR metninde şifre, API anahtarı (`sk-…`, `AKIA…`, `ghp_…`), özel anahtar (`BEGIN … PRIVATE KEY`), kart numarası gibi kalıplar varsa o sayfa Claude'a **gönderilmez**. Sadece yerel alt çizgi çalışır.
+- **M6 — önbellek:** Önbelleğe sadece Claude cevabı ve sayfa hash'i yazılır. Ham ekran görüntüsü yazılmaz.
+- Loglara sayfa metni, transkript veya kişisel bilgi yazılmaz (`privacy: .private`).
+
+## 4. Geliştirme ortamı (`.claude/settings.json`)
+Bu projede çalışan Claude Code oturumları için `permissions.deny` kuralları:
+- `.env`, credential, secret, password, `.pem`, `.key`, `.p12`, `.p8`, SSH anahtarları okunamaz.
+- `~/.ssh`, `~/.aws`, `~/.gnupg`, `~/.netrc`, `~/.npmrc`, `~/.config/gh`, Claude kimlik dosyaları okunamaz.
+- Keychain, 1Password, Passwords ve Bitwarden veri klasörleri okunamaz.
+- `security find-*-password`, `security dump-keychain`, `op`, `bw`, `printenv`, `env` komutları çalışmaz.
+- Gmail ve Slack MCP araçları bu projede kapalı.
