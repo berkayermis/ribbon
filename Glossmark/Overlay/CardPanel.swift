@@ -115,10 +115,16 @@ final class CardController {
     private func installDismissMonitors() {
         guard monitors.isEmpty else { return }
         // Fare tıklaması izleme izin gerektirmez.
-        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] event in
+            let pid = event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID) ?? -1
+            let state = event.cgEvent?.getIntegerValueField(.eventSourceStateID) ?? -1
+            let type = event.type.rawValue
             MainActor.assumeIsolated {
                 guard let self, self.isVisible else { return }
-                if !self.panel.frame.contains(NSEvent.mouseLocation) { self.close(reason: "outside click") }
+                let loc = NSEvent.mouseLocation
+                if !self.panel.frame.contains(loc) {
+                    self.close(reason: "outside click type \(type) srcPid \(pid) srcState \(state) at \(Int(loc.x)),\(Int(loc.y))")
+                }
             }
         }) { monitors.append(m) }
         // Esc: sadece Esc tuşunun durumu okunur (kart açıkken).
