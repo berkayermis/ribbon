@@ -51,7 +51,7 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 ## 3. Mimari
 
 ```
-┌──────────────────────── Glossmark.app (menu bar app, Dock ikonu yok) ────────────────────────┐
+┌──────────────────────── Glossmark.app (çentik paneli, Dock ikonu yok) ───────────────────────┐
 │                                                                                           │
 │  KindleWindowTracker ──► PageCapture ──► OCRService ──► PageModel (kelimeler + kutular)  │
 │        │ (pencere frame)       │ (her ~700ms)              │                              │
@@ -72,6 +72,13 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 ```
 
 ### Modüller
+
+**`NotchController`** (2026-12-14 kullanıcı kararı: menü çubuğu ikonu yerine)
+- Glossmark'ın tek arayüzü MacBook ekranının çentiğine oturan siyah paneldir. Menü çubuğu ikonu yoktur.
+- Kapalıyken çentik biçimindedir. İki yanında küçük kulaklar vardır: solda Glossmark simgesi, sağda durum noktası (yeşil: Kindle bulundu, turuncu: sorun var).
+- Fareyle üstüne gelince açılır: Kindle durumu, claude durumu, eksik izinler, Kurulum / Yeniden ara / Çık.
+- Sadece çentikli yerleşik ekranda görünür. Harici monitörde sahte çentik yoktur.
+- M2'de dinleme göstergesi ve canlı transkript de bu panelde gösterilir.
 
 **`KindleWindowTracker`**
 - `SCShareableContent.excludingDesktopWindows(...)` ile pencereleri listele.
@@ -105,7 +112,7 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 
 **`PushToTalkHotkey` + `SpeechService`**
 - Varsayılan kısayol: **⌥ Space** basılı tut. Ayarlardan değiştirilebilir.
-- keyDown → mikrofonu aç, ekranda küçük bir "dinliyorum" göstergesi göster, canlı transkripti yaz.
+- keyDown → mikrofonu aç, çentik panelinde "dinliyorum" göstergesi göster, canlı transkripti orada yaz.
 - keyUp → 300 ms daha dinle (son kelime kesilmesin), sonra son transkripti `QueryCoordinator`'a ver.
 - Transkript boşsa hiçbir şey yapma.
 - Tanıma isteğine sayfadaki özel isimleri `contextualStrings` olarak ver. Bu, "DraftKings" gibi kelimelerin doğru tanınmasını sağlar.
@@ -264,7 +271,7 @@ or an annotation request. Answer ONLY with JSON matching the schema.
 Glossmark/
 ├─ Glossmark.xcodeproj  (veya Package.swift + Xcode app target)
 ├─ Glossmark/
-│  ├─ App/            GlossmarkApp.swift, AppDelegate.swift (menu bar, LSUIElement = YES)
+│  ├─ App/            GlossmarkApp.swift, AppDelegate.swift (çentik paneli, LSUIElement = YES)
 │  ├─ Capture/        KindleWindowTracker.swift, PageCapture.swift, ImageDiff.swift
 │  ├─ OCR/            OCRService.swift, PageModel.swift, CoordinateMapper.swift
 │  ├─ Speech/         PushToTalkHotkey.swift, SpeechService.swift
@@ -287,7 +294,7 @@ Glossmark/
 
 ## 9. Aşamalar (her aşama kendi başına çalışır durumda bitmeli)
 
-**M0 — İskelet.** Menu bar uygulaması, onboarding, üç izin, `claude` CLI kontrolü.
+**M0 — İskelet.** Çentik paneli, onboarding, üç izin, `claude` CLI kontrolü.
 *Bitti sayılır:* İzinler verilir ve menüde "Kindle bulundu / bulunamadı" yazar. Kindle web açıkken "Kindle web bulundu (tarayıcı)" yazar.
 
 **M1 — Görme. (En kritik aşama)** Kindle yakalama, OCR ve debug overlay. Debug overlay, sayfadaki **her kelimenin etrafına** ince bir kutu çizer.

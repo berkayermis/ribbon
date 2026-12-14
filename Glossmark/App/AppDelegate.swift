@@ -5,6 +5,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let state = AppState()
     private var onboardingWindow: NSWindow?
+    private var notch: NotchController?
 
     private var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -13,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !isRunningTests else { return }
         state.start()
+        notch = NotchController(state: state) { [weak self] in self?.showOnboarding() }
+        notch?.start()
         state.permissions.refresh()
         if !state.permissions.allRequiredGranted {
             showOnboarding()
