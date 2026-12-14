@@ -23,6 +23,9 @@ final class WebKindleTests: XCTestCase {
                   "https://www.amazon.com/",                     // mağaza
                   "https://accounts.google.com/",
                   "file:///Users/x/.env",
+                  "https://read.amazon.com/ap/signin?openid.return_to=x", // giriş sayfası
+                  "https://read.amazon.com/landing/login",
+                  "https://read.amazon.com/?redirect=auth",
                   ""] {
             XCTAssertFalse(KindleURLPolicy.isKindleReader(u), u)
         }

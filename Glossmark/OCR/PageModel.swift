@@ -91,9 +91,16 @@ extension PageModel {
         let pageNumber = parsePageNumber(footerText)
 
         let allText = lines.map(\.text).joined(separator: "\n")
+        if SensitiveTextScanner.containsSensitive(allText) {
+            // Gizli bilgi olan sayfanın metni ve kutuları hiç tutulmaz. Sadece işaret kalır.
+            var redacted = PageModel.empty
+            redacted.imageSize = imageSize
+            redacted.containsSecrets = true
+            return redacted
+        }
         return PageModel(words: words, lines: lines, textBlockBox: block.isNull ? .zero : block,
                          fullText: fullText, hash: hash, title: title, pageNumber: pageNumber,
-                         imageSize: imageSize, containsSecrets: SensitiveTextScanner.containsSensitive(allText))
+                         imageSize: imageSize, containsSecrets: false)
     }
 
     static func matchesFooter(_ text: String) -> Bool {

@@ -11,7 +11,8 @@ final class AppState {
     let pipeline: PagePipeline
     @ObservationIgnored private(set) var overlay: OverlayController!
 
-    var showsDebugBoxes = true {
+    /// M1 doğrulaması için. Normal okumada kapalı.
+    var showsDebugBoxes = false {
         didSet { overlay.showsDebugBoxes = showsDebugBoxes }
     }
 

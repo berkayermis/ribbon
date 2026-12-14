@@ -138,6 +138,14 @@ enum KindleURLPolicy {
               comps.user == nil, comps.password == nil,
               comps.port == nil,
               let host = comps.host?.lowercased() else { return false }
-        return allowedHosts.contains(host)
+        guard allowedHosts.contains(host) else { return false }
+        // Giriş, hesap ve doğrulama sayfaları: alan adı doğru olsa bile yakalanmaz.
+        let rest = (comps.path + "?" + (comps.query ?? "")).lowercased()
+        return !blockedPathMarkers.contains { rest.contains($0) }
     }
+
+    static let blockedPathMarkers = [
+        "signin", "sign-in", "sign_in", "login", "log-in", "logout", "/ap/", "auth", "password",
+        "register", "account", "mfa", "otp", "verify", "captcha", "openid", "oauth",
+    ]
 }

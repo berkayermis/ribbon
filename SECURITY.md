@@ -18,6 +18,8 @@ Varsayılan karar **reddet**. Glossmark sadece Kindle sayfasını görür. Başk
 - Sadece çalışan tarayıcılara sorulur. Kapalı tarayıcı başlatılmaz.
 - AppleScript sadece pencerelerin **görünen sekme adresine** bakar. Adres `https://read.amazon.` ile başlamıyorsa hiçbir şey döndürmez. Başka sekmelerin adresi, başlığı veya içeriği tarayıcıdan çıkmaz. Sayfada JavaScript çalıştırılmaz.
 - `KindleURLPolicy`: `https` şart, alan adı listede tam eşleşmeli (`read.amazon.com`, `read.amazon.co.uk`, …). Alt alan adı, port, kullanıcı adı/şifre içeren adres reddedilir. `read.amazon.com.evil.com` reddedilir.
+- Adres yolunda veya sorgusunda giriş/hesap işareti (`signin`, `login`, `/ap/`, `auth`, `password`, `account`, `otp`, `verify`, …) varsa sekme yakalanmaz, alan adı doğru olsa bile.
+- OCR metninde giriş sayfası işareti ("password", "şifre", "verification code", "sign in … email/account") veya gizli bilgi kalıbı varsa sayfanın metni ve kutuları hemen silinir. Bellekte sadece "gizli bilgi algılandı" işareti kalır. (2026-12-14: Kindle web giriş sayfası `read.amazon.*` altında açıldı ve "Show password" açıkken okundu. Metin loglanmadı, diske yazılmadı, gönderilmedi; bu iki kural o olaydan sonra eklendi.)
 - **M1 kuralı:** Web penceresinde her yakalamadan önce ve sonra sekme adresi yeniden denetlenir. Kullanıcı arada sekme değiştirdiyse görüntü atılır, OCR çalışmaz.
 
 ## 2. Claude çağrıları (`Claude/ClaudeCLI.swift`)

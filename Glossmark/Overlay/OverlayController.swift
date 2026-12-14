@@ -4,7 +4,7 @@ import AppKit
 /// M1: debug katmanı (her kelimeye kutu). M3: alt çizgiler.
 @MainActor
 final class OverlayController {
-    var showsDebugBoxes = true {
+    var showsDebugBoxes = false {
         didSet { refresh() }
     }
 

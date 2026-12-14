@@ -12,6 +12,10 @@ enum SensitiveTextScanner {
         #"-----BEGIN [A-Z ]*PRIVATE KEY-----"#,              // özel anahtar
         #"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\."#, // JWT
         #"(?i)\b(password|passwd|passcode|pwd|şifre|parola)\s*[:=]\s*\S+"#,
+        // Giriş / hesap sayfası işaretleri. "Show password" açıkken şifre ekranda düz yazıdır.
+        // Bir kitapta "password" kelimesi geçerse yanlış pozitif olur; bu kabul edilebilir.
+        #"(?i)\b(passwords?|passcode|şifre(?:ni|niz)?|parola|one[- ]time code|verification code|doğrulama kodu)\b"#,
+        #"(?i)\b(sign[- ]?in|log[- ]?in|giriş yap)\b.*\b(e-?mail|account|hesap)\b"#,
         #"(?i)\b(api[_\- ]?key|secret|token)\s*[:=]\s*\S{8,}"#,
     ]
 

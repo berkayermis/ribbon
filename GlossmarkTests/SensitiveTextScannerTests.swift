@@ -12,6 +12,10 @@ final class SensitiveTextScannerTests: XCTestCase {
             "Password: hunter2",
             "şifre = 1234abcd",
             "card 4111 1111 1111 1111",
+            "Amazon password",
+            "Show password   Forgot password?",
+            "Sign in with your email or account",
+            "Enter the verification code",
         ]
         for s in samples { XCTAssertTrue(SensitiveTextScanner.containsSensitive(s), s) }
     }
@@ -25,6 +29,17 @@ final class SensitiveTextScannerTests: XCTestCase {
     func testCardInsideLongerDigitRun() {
         XCTAssertTrue(SensitiveTextScanner.containsSensitive("ref 9 4111 1111 1111 1111 7"))
         XCTAssertTrue(SensitiveTextScanner.containsSensitive("00004111111111111111"))
+    }
+
+    /// Gizli bilgi olan sayfanın metni ve kutuları silinir.
+    func testSensitivePageIsRedacted() {
+        let line = RawLine(words: [(text: "Amazon", box: CGRect(x: 0.1, y: 0.3, width: 0.1, height: 0.03)),
+                                   (text: "password", box: CGRect(x: 0.2, y: 0.3, width: 0.1, height: 0.03))],
+                           box: CGRect(x: 0.1, y: 0.3, width: 0.2, height: 0.03))
+        let page = PageModel.build(rawLines: [line], imageSize: CGSize(width: 100, height: 100))
+        XCTAssertTrue(page.containsSecrets)
+        XCTAssertTrue(page.words.isEmpty)
+        XCTAssertEqual(page.fullText, "")
     }
 
     func testLuhn() {
