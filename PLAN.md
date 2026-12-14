@@ -114,7 +114,7 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 - Sayfa değişince: alt çizgileri temizle, açık kartı kapat (ayar ile değiştirilebilir), `Annotator`'ı tetikle.
 
 **`PushToTalkHotkey` + `SpeechService`**
-- Varsayılan kısayol: **⌥ Space** basılı tut. Ayarlardan değiştirilebilir.
+- Varsayılan kısayol: ~~⌥ Space~~ → **Shift'i tek başına basılı tut** (2026-12-14 kullanıcı kararı: Space Kindle'da sayfa çeviriyor, fn/globe dolu). 0,25 sn eşik; sadece Kindle öndeyken. `CGEventSource.flagsState` ile okunur, izin gerekmez. KeyboardShortcuts paketi şimdilik kullanılmıyor. Ayarlardan değiştirilebilir (M7).
 - keyDown → mikrofonu aç, çentik panelinde "dinliyorum" göstergesi göster, canlı transkripti orada yaz.
 - keyUp → 300 ms daha dinle (son kelime kesilmesin), sonra son transkripti `QueryCoordinator`'a ver.
 - Transkript boşsa hiçbir şey yapma.
@@ -303,7 +303,7 @@ Glossmark/
 **M1 — Görme. (En kritik aşama)** Kindle yakalama, OCR ve debug overlay. Debug overlay, sayfadaki **her kelimenin etrafına** ince bir kutu çizer.
 *Bitti sayılır:* Kutular, kelimelerin tam üstüne oturur. Pencere taşınınca, tam ekranda, Retina ekranda ve harici monitörde de oturur. Sayfa çevrilince 1 sn içinde yeni kutular gelir.
 
-**M2 — Duyma.** ⌥Space basılı tutunca dinleme göstergesi açılır ve canlı transkript yazılır.
+**M2 — Duyma.** Shift basılı tutunca dinleme göstergesi açılır ve canlı transkript yazılır.
 *Bitti sayılır:* "What is DraftKings?" doğru yazıya dökülür (`contextualStrings` ile).
 
 **M3 — Altını çizme.** `QuestionParser` + `LocalMatcher` + `UnderlineLayer`.

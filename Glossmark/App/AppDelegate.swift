@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let state = AppState()
     private var onboardingWindow: NSWindow?
     private var notch: NotchController?
+    private var pushToTalk: PushToTalkHotkey?
 
     private var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -16,7 +17,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         state.start()
         notch = NotchController(state: state) { [weak self] in self?.showOnboarding() }
         notch?.start()
-        PushToTalkHotkey.install(
+        pushToTalk = PushToTalkHotkey(
+            isEnabled: { [weak self] in self?.state.isKindleFrontmost ?? false },
             onDown: { [weak self] in
                 guard let self else { return }
                 self.state.pushToTalkDown()
@@ -29,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self.notch?.setVoiceMode(self.state.lastQuestion == nil ? .none : .result)
                 }
             })
+        pushToTalk?.start()
         state.permissions.refresh()
         if !state.permissions.allRequiredGranted {
             showOnboarding()

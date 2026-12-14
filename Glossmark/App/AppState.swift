@@ -57,6 +57,12 @@ final class AppState {
 
     // MARK: - Push-to-talk (M2)
 
+    /// Kindle (veya Kindle sekmesi açık tarayıcı) öndeyse `true`. Push-to-talk sadece o zaman çalışır.
+    var isKindleFrontmost: Bool {
+        guard case .found(let w) = kindle.status else { return false }
+        return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == w.bundleID
+    }
+
     var canListen: Bool {
         permissions.states[.microphone]?.isGranted == true
             && permissions.states[.speechRecognition]?.isGranted == true
