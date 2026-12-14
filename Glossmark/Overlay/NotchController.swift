@@ -42,7 +42,7 @@ final class NotchModel {
 /// alanda tıklamalar alttaki pencerelere geçer (`ignoresMouseEvents` fare konumuna göre açılıp kapanır).
 @MainActor
 final class NotchController {
-    static let resultDuration: Duration = .milliseconds(1800)
+    static let resultDuration: Duration = .milliseconds(1200)
     static let spring = Animation.spring(response: 0.42, dampingFraction: 0.86)
 
     let model = NotchModel()

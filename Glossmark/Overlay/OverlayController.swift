@@ -13,6 +13,10 @@ final class OverlayController {
     private let panel = OverlayPanel()
     private let boxesView = DebugBoxesView()
     private let underlineView = HighlightView()
+    private let card = CardController()
+    private var lastPageHash: String?
+    private var shownCard: CardContent?
+    private var shownWindowFrame: NSRect?
     private var activationObserver: NSObjectProtocol?
 
     init(pipeline: PagePipeline, query: QueryCoordinator) {
@@ -30,8 +34,17 @@ final class OverlayController {
     func start() {
         pipeline.onUpdate = { [weak self] in
             guard let self else { return }
-            self.query.pageDidChange(to: self.pipeline.page?.hash)
+            let hash = self.pipeline.page?.hash
+            if hash != self.lastPageHash {
+                if self.lastPageHash != nil { self.query.resetClaudeContext() }
+                self.lastPageHash = hash
+            }
+            self.query.pageDidChange(to: hash)
             self.refresh()
+        }
+        card.onClose = { [weak self] in
+            self?.shownCard = nil
+            self?.query.closeCard()
         }
         query.onChange = { [weak self] in self?.refresh() }
         pipeline.onVisualChange = { [weak self] in
@@ -51,19 +64,48 @@ final class OverlayController {
             guard let page = pipeline.page, let h = query.highlight, h.pageHash == page.hash else { return [] }
             return LocalMatcher.lineRects(for: h.match, in: page)
         }()
-        pipeline.isAttentive = !highlightRects.isEmpty
-        guard let window = pipeline.window, let page = pipeline.page, Self.isFrontmost(window),
-              showsDebugBoxes || !highlightRects.isEmpty else {
+        pipeline.isAttentive = !highlightRects.isEmpty || query.card != nil
+        guard let window = pipeline.window, let page = pipeline.page, Self.isFrontmost(window) else {
             panel.orderOut(nil)
+            hideCard()
             return
         }
         let mapper = CoordinateMapper.current(windowFrame: window.frame)
+        updateCard(page: page, mapper: mapper, highlightRects: highlightRects)
+        guard showsDebugBoxes || !highlightRects.isEmpty else {
+            panel.orderOut(nil)
+            return
+        }
         let frame = mapper.appKitWindowFrame
         if panel.frame != frame { panel.setFrame(frame, display: false) }
         boxesView.isHidden = !showsDebugBoxes
         if showsDebugBoxes { boxesView.update(page: page, mapper: mapper) }
         underlineView.update(rects: highlightRects.map(mapper.viewRect))
         panel.orderFrontRegardless()
+    }
+
+    private func updateCard(page: PageModel, mapper: CoordinateMapper, highlightRects: [CGRect]) {
+        guard let content = query.card else {
+            hideCard()
+            return
+        }
+        let windowFrame = mapper.appKitWindowFrame
+        guard content != shownCard || windowFrame != shownWindowFrame || !card.isVisible else { return }
+        shownCard = content
+        shownWindowFrame = windowFrame
+        let textBlock = page.textBlockBox == .zero ? windowFrame.insetBy(dx: windowFrame.width * 0.15, dy: 40)
+            : mapper.appKitRect(page.textBlockBox)
+        card.show(content, windowFrame: windowFrame, textBlock: textBlock,
+                  anchor: highlightRects.first.map { mapper.appKitRect($0) })
+    }
+
+    private func hideCard() {
+        guard card.isVisible else { return }
+        shownCard = nil
+        let onClose = card.onClose
+        card.onClose = nil        // programla kapatma: soru durumunu değiştirme
+        card.close()
+        card.onClose = onClose
     }
 
     /// Overlay sadece Kindle (veya Kindle sekmesi açık tarayıcı) öndeyken görünür.

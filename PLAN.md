@@ -209,6 +209,7 @@ Glossmark, kullanıcının makinesindeki `claude` CLI'ını alt süreç olarak �
           --model <haiku|sonnet> --append-system-prompt "<Glossmark sistem promptu>" ...
    ```
    Soruları stdin'e JSON satırı olarak yaz. stdout'tan stream-json olaylarını oku ve `result` olayında cevabı al.
+   - **M4 uygulaması (claude 2.1.346 ile doğrulandı):** `--system-prompt` (Claude Code'un varsayılan promptunun tamamen yerine geçer; `--append-system-prompt`'tan daha sıkı izolasyon), `--json-schema` (cevap `result` olayının `structured_output` alanında), `--effort low`. İzolasyon: `--safe-mode --setting-sources "" --strict-mcp-config --mcp-config '{"mcpServers":{}}' --tools "" --permission-prompts none --no-session-persistence`. `--bare` kullanılmaz: abonelik girişini (OAuth) kapatır.
 3. **Kullanıcının Claude Code ayarlarını izole et.** Bu çok önemli. Kullanıcının global `CLAUDE.md` dosyası, hook'ları (ör. her cevabın sonuna durum satırı ekleyen bir Stop hook'u var) ve çok sayıda MCP sunucusu var. Bunlar yüklenirse JSON bozulur ve başlangıç yavaşlar. Yapılacaklar:
    - Süreci boş, Glossmark'a ait bir çalışma dizininde başlat (`~/Library/Application Support/Glossmark/claude-cwd`).
    - Kullanıcı ayarlarını, hook'ları ve MCP'yi yüklemeyen bayrakları kullan. `claude --help` çıktısıyla doğrula. Aday bayraklar: `--setting-sources`, `--strict-mcp-config` + boş `--mcp-config`, araçları kapatan bayrak (`--tools` / `--disallowedTools`).

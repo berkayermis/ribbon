@@ -11,6 +11,7 @@ final class AppState {
     let pipeline: PagePipeline
     let speech = SpeechService()
     let query: QueryCoordinator
+    let bridge = CLIBridge()
     /// Son push-to-talk sorusu (M3'te QueryCoordinator'a gider).
     private(set) var lastQuestion: String?
     @ObservationIgnored private(set) var overlay: OverlayController!
@@ -22,7 +23,7 @@ final class AppState {
 
     init() {
         pipeline = PagePipeline(tracker: kindle)
-        query = QueryCoordinator(pipeline: pipeline)
+        query = QueryCoordinator(pipeline: pipeline, bridge: bridge)
         overlay = OverlayController(pipeline: pipeline, query: query)
     }
 
@@ -99,6 +100,7 @@ final class AppState {
         defer { isCheckingClaude = false }
         let health = await ClaudeCLI.checkHealth()
         claudeHealth = health
+        if health.isOK { Task { [bridge] in await bridge.prewarm() } }
         Self.log.notice("claude health: \(health.summary, privacy: .public)")
     }
 
