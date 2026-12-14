@@ -20,3 +20,11 @@ final class PushToTalkHotkeyTests: XCTestCase {
         XCTAssertEqual(PushToTalkHotkey.evaluate(flags: [.maskCommand]), .released)
     }
 }
+
+final class QuestionContinuationTests: XCTestCase {
+    func testJoin() {
+        XCTAssertEqual(AppState.joinQuestion(prefix: "what is that", "downfall?"), "what is that downfall?")
+        XCTAssertEqual(AppState.joinQuestion(prefix: "", " downfall "), "downfall")
+        XCTAssertEqual(AppState.joinQuestion(prefix: "where is", ""), "where is")
+    }
+}

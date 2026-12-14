@@ -14,6 +14,20 @@ final class AppState {
     let bridge = CLIBridge()
     /// Son push-to-talk sorusu (M3'te QueryCoordinator'a gider).
     private(set) var lastQuestion: String?
+    /// Shift kısa süre bırakılıp yeniden basılırsa önceki parça korunur ("what is that" … "downfall").
+    private(set) var questionPrefix = ""
+    @ObservationIgnored private var lastReleaseAt: ContinuousClock.Instant?
+    static let continuationWindow: Duration = .milliseconds(2500)
+
+    /// Çentikte gösterilen canlı soru: korunan parça + şu an söylenen.
+    var liveQuestion: String {
+        [questionPrefix, speech.transcript].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    nonisolated static func joinQuestion(prefix: String, _ text: String) -> String {
+        [prefix, text].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }.joined(separator: " ")
+    }
     @ObservationIgnored private(set) var overlay: OverlayController!
 
     /// M1 doğrulaması için. Normal okumada kapalı.
@@ -73,6 +87,12 @@ final class AppState {
 
     func pushToTalkDown() {
         permissions.refresh()
+        if let at = lastReleaseAt, ContinuousClock.now - at < Self.continuationWindow, let q = lastQuestion {
+            questionPrefix = q
+        } else {
+            questionPrefix = ""
+        }
+        lastReleaseAt = nil
         lastQuestion = nil
         query.clear()
         guard canListen else {
@@ -87,7 +107,10 @@ final class AppState {
 
     func pushToTalkUp() async {
         guard speech.isActive else { return }
-        let text = await speech.stop()
+        let spoken = await speech.stop()
+        let text = Self.joinQuestion(prefix: questionPrefix, spoken)
+        questionPrefix = ""
+        lastReleaseAt = ContinuousClock.now
         lastQuestion = text.isEmpty ? nil : text
         if let q = lastQuestion { query.ask(q) }
         // Transkript loglanmaz; sadece uzunluğu.

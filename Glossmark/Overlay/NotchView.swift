@@ -85,7 +85,7 @@ struct NotchView: View {
     }
 
     private var voiceTextIsPlaceholder: Bool {
-        model.voiceMode == .listening && state.speech.transcript.isEmpty && state.canListen
+        model.voiceMode == .listening && state.liveQuestion.isEmpty && state.canListen
     }
 
     private var voiceText: String {
@@ -93,7 +93,7 @@ struct NotchView: View {
         if case .error(let message) = state.speech.state { return message }
         switch model.voiceMode {
         case .result: return state.lastQuestion ?? ""
-        default: return state.speech.transcript.isEmpty ? "Dinliyorum" : state.speech.transcript
+        default: return state.liveQuestion.isEmpty ? "Dinliyorum" : state.liveQuestion
         }
     }
 
