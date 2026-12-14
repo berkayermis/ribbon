@@ -26,6 +26,14 @@ final class SensitiveTextScannerTests: XCTestCase {
     }
 
     /// Kart numarası daha uzun bir rakam dizisinin içinde de bulunmalı.
+    func testOtherCardNetworksAndUnalignedNumbers() {
+        // Maestro (50…), Mir (2200…), UATP (1…), Troy (9792…), gruplara hizalanmamış numara.
+        for text in ["5018 0000 0000 0009", "2200 0000 0000 0004", "1000 0000 0000 0008",
+                     "9792 0000 0000 0003", "41 1111 1111 1111 11"] {
+            XCTAssertTrue(SensitiveTextScanner.containsSensitive(text), text)
+        }
+    }
+
     func testChartAxesAreNotCards() {
         for text in ["2000 2005 2010 2015 2020",
                      "$0 2000 2005 2010 2015 2020 Nominal Inflation-Adjusted",

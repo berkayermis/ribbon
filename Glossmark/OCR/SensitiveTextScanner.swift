@@ -29,10 +29,10 @@ enum SensitiveTextScanner {
         return containsCardNumber(text)
     }
 
-    /// Kart numarası: 13–19 hane, gerçek bir kart başlangıcı (IIN) ve Luhn.
-    /// - Ayraçsız uzun dizide her pencere denenir (kart uzun bir dizinin içine gizlenemez).
-    /// - Gruplu dizide ("4111 1111 …") sadece grup sınırlarında başlayıp biten pencereler denenir.
-    /// - Bütün grupları yıl olan diziler (grafik ekseni: "2000 2005 2010 2015") kart sayılmaz.
+    /// Kart numarası: rakam/ayraç dizisinde 13–19 haneli **her** pencere Luhn ile denenir (şüphede engelle).
+    /// Sadece bilinen iki yanlış alarm muaf:
+    /// - Pencerenin en az (uzunluk − 3) hanesi 4 haneli yıl gruplarından geliyor (grafik ekseni: "2000 2005 2010 2015").
+    /// - 978/979 ile başlayan 13 haneli pencere (ISBN-13).
     static func containsCardNumber(_ text: String) -> Bool {
         guard let re = try? NSRegularExpression(pattern: #"\d(?:[ \-]?\d)+"#) else { return false }
         let range = NSRange(text.startIndex..., in: text)
@@ -40,46 +40,26 @@ enum SensitiveTextScanner {
             guard let r = Range(m.range, in: text) else { continue }
             let groups = text[r].split(whereSeparator: { $0 == " " || $0 == "-" })
                 .map { $0.compactMap(\.wholeNumberValue) }
-            if groups.count == 1 {
-                let d = groups[0]
-                guard d.count >= 13 else { continue }
-                for length in 13...min(19, d.count) {
-                    for start in 0...(d.count - length) where isCard(Array(d[start..<(start + length)])) {
-                        return true
-                    }
-                }
-            } else {
-                for i in groups.indices {
-                    var window: [Int] = []
-                    for j in i..<groups.count {
-                        window += groups[j]
-                        if window.count > 19 { break }
-                        guard window.count >= 13, isCard(window) else { continue }
-                        if groups[i...j].allSatisfy(isYear) { continue }
-                        return true
-                    }
+            var digits: [Int] = []
+            var groupOf: [Int] = []
+            for (g, group) in groups.enumerated() {
+                digits += group
+                groupOf += Array(repeating: g, count: group.count)
+            }
+            guard digits.count >= 13 else { continue }
+            for length in 13...min(19, digits.count) {
+                for start in 0...(digits.count - length) {
+                    let window = Array(digits[start..<(start + length)])
+                    guard luhn(window) else { continue }
+                    // Pencerenin en fazla 3 hanesi yıl olmayan gruplardan gelebilir ("$0 2000 2005 …").
+                    let yearDigits = (start..<(start + length)).filter { isYear(groups[groupOf[$0]]) }.count
+                    if yearDigits >= length - 3 { continue }
+                    if length == 13, window.starts(with: [9, 7, 8]) || window.starts(with: [9, 7, 9]) { continue }
+                    return true
                 }
             }
         }
         return false
-    }
-
-    static func isCard(_ d: [Int]) -> Bool {
-        (13...19).contains(d.count) && hasCardPrefix(d) && luhn(d)
-    }
-
-    /// Visa 4, Mastercard 51–55 / 2221–2720, Amex 34/37, Diners 30/36/38, Discover/UnionPay 6, JCB 35.
-    static func hasCardPrefix(_ d: [Int]) -> Bool {
-        guard d.count >= 4 else { return false }
-        let two = d[0] * 10 + d[1]
-        let four = d[0] * 1000 + d[1] * 100 + d[2] * 10 + d[3]
-        switch d[0] {
-        case 4, 6: return true
-        case 5: return (51...55).contains(two)
-        case 3: return [30, 34, 35, 36, 37, 38].contains(two)
-        case 2: return (2221...2720).contains(four)
-        default: return false
-        }
     }
 
     private static func isYear(_ g: [Int]) -> Bool {
