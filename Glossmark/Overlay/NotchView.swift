@@ -16,7 +16,8 @@ struct NotchView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            BookmarkRibbon(content: ribbonContent, isOpen: model.isExpanded, onTap: showMenu)
+            BookmarkRibbon(content: ribbonContent, isOpen: model.isExpanded,
+                           peeks: model.voiceMode == .none, onTap: showMenu)
                 .frame(width: NotchModel.ribbonSize.width, alignment: .top)
                 .offset(y: model.notchSize.height - 1)
 
@@ -25,9 +26,10 @@ struct NotchView: View {
                 .frame(width: model.shapeSize.width, height: model.shapeSize.height)
 
             VStack(spacing: 0) {
-                topBar
-                    .frame(width: model.shapeSize.width, height: model.notchSize.height)
                 if model.voiceMode != .none {
+                    topBar
+                        .frame(width: model.shapeSize.width, height: model.notchSize.height)
+                        .transition(.opacity)
                     voiceRow
                         .frame(width: model.shapeSize.width - 28, height: NotchModel.voiceRowHeight - 4)
                         .transition(.opacity.combined(with: .offset(y: -4)))
@@ -62,16 +64,11 @@ struct NotchView: View {
                 if model.voiceMode == .listening {
                     BreathingDot(color: Color(red: 1, green: 0.42, blue: 0.38))
                 } else {
-                    ReadingIndicator(status: readingStatus)
+                    Color.clear
                 }
             }
             .frame(width: earWidth)
         }
-    }
-
-    private var readingStatus: ReadingIndicator.Status {
-        if !state.permissions.allRequiredGranted || state.claudeHealth?.isOK == false { return .problem }
-        return state.kindle.isFound ? .reading : .idle
     }
 
     // MARK: Dinleme satırı
@@ -132,29 +129,6 @@ private struct MiniWaveform: View {
     }
 }
 
-/// Çentiğin sağındaki durum: kitap okunuyor mu? Kamera ışığına benzemesin diye nokta değil, kitap.
-private struct ReadingIndicator: View {
-    enum Status { case reading, idle, problem }
-    var status: Status
-
-    var body: some View {
-        switch status {
-        case .reading:
-            Image(systemName: "book")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
-        case .idle:
-            Image(systemName: "book.closed")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.white.opacity(0.28))
-        case .problem:
-            Image(systemName: "exclamationmark.circle")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.orange.opacity(0.9))
-        }
-    }
-}
-
 /// Yavaşça nefes alan küçük nokta.
 private struct BreathingDot: View {
     var color: Color
@@ -181,7 +155,13 @@ struct BookmarkRibbon: View {
     }
     var content: Content
     var isOpen: Bool
+    /// Kapalıyken ucu görünsün mü? Kindle kapalıyken hiçbir şey görünmez.
+    var peeks: Bool = true
     var onTap: () -> Void
+
+    private var closedHeight: CGFloat {
+        peeks && content != .idle ? NotchModel.ribbonPeek : 0
+    }
 
     static let yellow = Color(red: 1, green: 0.847, blue: 0.302)
     static let ink = Color(red: 0.227, green: 0.184, blue: 0)
@@ -214,7 +194,7 @@ struct BookmarkRibbon: View {
             .opacity(isOpen ? 1 : 0)
             .animation(isOpen ? .easeOut(duration: 0.3).delay(0.18) : .easeOut(duration: 0.1), value: isOpen)
         }
-        .frame(width: size.width, height: isOpen ? size.height : 0, alignment: .top)
+        .frame(width: size.width, height: isOpen ? size.height : closedHeight, alignment: .top)
         .clipped()
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
@@ -282,7 +262,7 @@ struct RibbonShape: Shape {
     var tail: CGFloat
     func path(in rect: CGRect) -> Path {
         var p = Path()
-        let t = min(tail, rect.height)
+        let t = min(tail, rect.height * 0.45)
         p.move(to: CGPoint(x: rect.minX, y: rect.minY))
         p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
         p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))

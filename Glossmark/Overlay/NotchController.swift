@@ -16,6 +16,8 @@ final class NotchModel {
     static let voiceRowHeight: CGFloat = 30
     /// Fareyle açılan ayraç şeridin boyutu.
     static let ribbonSize = CGSize(width: 44, height: 104)
+    /// Kapalıyken çentiğin altından görünen ayraç ucu. Glossmark'ın açık olduğunu sessizce söyler.
+    static let ribbonPeek: CGFloat = 5
 
     /// Siyah şeklin şu anki boyutu.
     var shapeSize: CGSize {
@@ -23,7 +25,8 @@ final class NotchModel {
             return CGSize(width: notchSize.width + 2 * Self.voiceEarWidth,
                           height: notchSize.height + Self.voiceRowHeight)
         }
-        return CGSize(width: notchSize.width + 2 * Self.earWidth, height: notchSize.height)
+        // Boştayken gerçek çentikle birebir aynı: kulak yok, simge yok.
+        return notchSize
     }
 
     /// Panelin sabit boyutu: en büyük durum sığar.
@@ -123,8 +126,9 @@ final class NotchController {
     /// Fareye duyarlı alan: siyah şekil ve açıksa altındaki ayraç.
     private func hitRect() -> NSRect? {
         guard var rect = shapeRect(), let screen = Self.notchScreen() else { return nil }
-        if model.isExpanded {
-            let r = NotchModel.ribbonSize
+        if model.voiceMode == .none {
+            let r = CGSize(width: NotchModel.ribbonSize.width,
+                           height: model.isExpanded ? NotchModel.ribbonSize.height : NotchModel.ribbonPeek)
             rect = rect.union(NSRect(x: screen.frame.midX - r.width / 2,
                                      y: screen.frame.maxY - model.notchSize.height - r.height,
                                      width: r.width, height: r.height))
