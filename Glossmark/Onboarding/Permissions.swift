@@ -90,9 +90,7 @@ final class Permissions {
             if states[.speechRecognition] == .denied {
                 NSWorkspace.shared.open(kind.settingsURL)
             } else {
-                await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-                    SFSpeechRecognizer.requestAuthorization { _ in c.resume() }
-                }
+                await Self.requestSpeechAuthorization()
             }
         case .accessibility:
             let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
@@ -101,6 +99,13 @@ final class Permissions {
             }
         }
         refresh()
+    }
+
+    /// Geri çağrı arka planda gelir; MainActor dışında kurulur (bkz. SpeechService).
+    private nonisolated static func requestSpeechAuthorization() async {
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            SFSpeechRecognizer.requestAuthorization { _ in c.resume() }
+        }
     }
 
     func openSettings(_ kind: Kind) {

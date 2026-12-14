@@ -58,18 +58,14 @@ final class SpeechService {
 
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        nonisolated(unsafe) let tapRequest = request
         input.removeTap(onBus: 0)
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-            tapRequest.append(buffer)
-        }
-
-        task = recognizer.recognitionTask(with: request) { [weak self] result, error in
-            let text = result?.bestTranscription.formattedString
-            let isFinal = result?.isFinal ?? false
-            let failed = error != nil
-            Task { @MainActor in self?.handle(text: text, isFinal: isFinal, failed: failed) }
-        }
+        // Bu iki geri çağrı arka plan iş parçacıklarında çalışır. MainActor metodunun içinde
+        // yazılırsa Swift 6 onları MainActor'a ait sayar ve çalışma anında uygulamayı durdurur.
+        // Bu yüzden nonisolated yardımcılarla kurulurlar.
+        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.makeTapBlock(request))
+        task = recognizer.recognitionTask(with: request, resultHandler: Self.makeResultHandler { [weak self] text, isFinal, failed in
+            self?.handle(text: text, isFinal: isFinal, failed: failed)
+        })
 
         do {
             engine.prepare()
@@ -111,6 +107,22 @@ final class SpeechService {
         teardown()
         transcript = ""
         state = .idle
+    }
+
+    private nonisolated static func makeTapBlock(_ request: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
+        nonisolated(unsafe) let request = request
+        return { buffer, _ in request.append(buffer) }
+    }
+
+    private nonisolated static func makeResultHandler(
+        _ deliver: @escaping @MainActor (String?, Bool, Bool) -> Void
+    ) -> (SFSpeechRecognitionResult?, Error?) -> Void {
+        { result, error in
+            let text = result?.bestTranscription.formattedString
+            let isFinal = result?.isFinal ?? false
+            let failed = error != nil
+            Task { @MainActor in deliver(text, isFinal, failed) }
+        }
     }
 
     private func handle(text: String?, isFinal: Bool, failed: Bool) {
