@@ -42,3 +42,9 @@ Bu projede çalışan Claude Code oturumları için `permissions.deny` kurallar�
 - Keychain, 1Password, Passwords ve Bitwarden veri klasörleri okunamaz.
 - `security find-*-password`, `security dump-keychain`, `op`, `bw`, `printenv`, `env` komutları çalışmaz.
 - Gmail ve Slack MCP araçları bu projede kapalı.
+
+### Kart görünürlüğü (2026-12-14)
+Başka bir uygulama odağı alınca kart hemen gizlenmez. Glossmark, Kindle penceresinin üstündeki
+pencerelerin sadece **katmanını, sahip PID'sini ve çerçevesini** okur. Başlık, ad ve içerik okunmaz.
+Kindle'ın %25'inden fazlası örtülüyse kart ve vurgu gizlenir. Yakalama kuralı değişmedi: görüntü
+yine sadece Kindle penceresinden alınır.
