@@ -133,6 +133,7 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
   - Yerleşim: metin bloğunun solundaki ve sağındaki boşluğu hesapla, geniş olanı seç. Kartı alt çizginin hizasına koy ve ekrandan taşırma.
   - Kartın üstünde ince bir çizgi altı çizili kelimeye bağlanır (isteğe bağlı, cilalama aşaması).
   - Kapatma: Esc, × düğmesi, sayfa değişimi veya yeni soru. (Sapma, 2026-12-14: kart dışına tıklama kartı kapatmaz. Kindle'a tıklayıp odağı geri almak kartı yok ediyordu.)
+  - Görünüm ve yer (2026-12-15 kullanıcı kararı, "Ayraçtan inen"): kart sarı, çentikteki ayracın ucunda, ekranın ortasında asılı durur. Çentik yoksa menü çubuğunun altında. Kart açıkken çentiğe gelmek ayrıca ayraç açmaz.
   - Boşluk yoksa (küçük pencere) kart Kindle penceresinin üstüne biner. Bu kabul edilebilir.
 
 ---

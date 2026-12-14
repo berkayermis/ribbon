@@ -145,7 +145,8 @@ final class NotchController {
         if inside {
             collapseTask?.cancel()
             collapseTask = nil
-            if !model.isExpanded { setExpanded(true) }
+            // Kart açıkken ayraç zaten kartla birlikte aşağı inmiş durumda; üstüne yeni ayraç açma.
+            if !model.isExpanded, state.query.card == nil { setExpanded(true) }
         } else if model.isExpanded, collapseTask == nil {
             collapseTask = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(300))

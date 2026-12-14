@@ -16,15 +16,34 @@ struct CardContent: Equatable {
     var place: PlaceResult?
 }
 
-/// Açıklama kartı. Sakin, okunaklı; Kindle'ın koyu temasına uyar.
+/// Açıklama kartı: çentikteki sarı ayraç uzar, kart onun ucunda açılır (2026-12-15 kullanıcı kararı: "Ayraçtan inen").
 struct CardView: View {
     let content: CardContent
     var onClose: () -> Void
 
-    static let width: CGFloat = 320
+    static let width: CGFloat = 340
+    /// Kartı çentiğe bağlayan ayraç parçası.
+    static let stubHeight: CGFloat = 26
+    /// Gölge için çevrede bırakılan boşluk.
+    static let shadowInset: CGFloat = 18
+
+    static let yellow = BookmarkRibbon.yellow
+    static let ink = BookmarkRibbon.ink
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(Self.yellow)
+                .frame(width: NotchModel.ribbonSize.width, height: Self.stubHeight)
+            card
+        }
+        .padding(.horizontal, Self.shadowInset)
+        .padding(.bottom, Self.shadowInset + 6)
+        .environment(\.colorScheme, .light)
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 8) {
             header
             switch content.status {
             case .loading:
@@ -32,44 +51,55 @@ struct CardView: View {
             case .loaded(let gloss):
                 loaded(gloss)
             case .failed(let message):
-                Label(message, systemImage: "exclamationmark.triangle")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(.secondary)
+                Text(message)
+                    .font(.system(size: 13, design: .serif))
+                    .foregroundStyle(Self.ink.opacity(0.75))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(16)
+        .foregroundStyle(Self.ink)
+        .padding(.horizontal, 18)
+        .padding(.top, 14)
+        .padding(.bottom, 16)
         .frame(width: Self.width, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(.regularMaterial)
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(.white.opacity(0.08), lineWidth: 1))
-                .shadow(color: .black.opacity(0.35), radius: 18, y: 6)
+            UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 14,
+                                   bottomTrailingRadius: 14, topTrailingRadius: 3, style: .continuous)
+                .fill(Self.yellow)
+                .shadow(color: .black.opacity(0.4), radius: 16, y: 8)
         }
-        .environment(\.colorScheme, .dark)
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            VStack(alignment: .leading, spacing: 5) {
-                if case .loaded(let g) = content.status {
-                    KindPill(kind: g.kind, notOnPage: !g.anchorFoundOnPage)
-                }
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(kicker)
+                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                    .tracking(1)
+                    .opacity(0.6)
+                    .lineLimit(1)
                 Text(title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 21, weight: .semibold, design: .serif))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 9, weight: .bold))
                     .frame(width: 20, height: 20)
-                    .background(.white.opacity(0.08), in: Circle())
+                    .background(Self.ink.opacity(0.08), in: Circle())
             }
             .buttonStyle(.plain)
         }
+    }
+
+    /// "YER · NV, UNITED STATES" gibi üst satır.
+    private var kicker: String {
+        guard case .loaded(let g) = content.status else { return content.status == .loading ? "BAKIYORUM…" : "GLOSSMARK" }
+        var parts = [KindPill.label(for: g.kind).uppercased(with: Locale(identifier: "tr_TR"))]
+        if let d = content.place?.detail { parts.append(d.uppercased()) }
+        if !g.anchorFoundOnPage { parts.append("BU SAYFADA GEÇMİYOR") }
+        return parts.joined(separator: " · ")
     }
 
     private var title: String {
@@ -79,33 +109,26 @@ struct CardView: View {
 
     @ViewBuilder
     private func loaded(_ g: Gloss) -> some View {
-        if let place = content.place {
-            MapCardView(place: place)
-                .transition(.opacity)
-        }
         Text(g.summary)
-            .font(.system(size: 13))
-            .foregroundStyle(.primary.opacity(0.92))
+            .font(.system(size: 13.5, design: .serif))
             .lineSpacing(2)
             .fixedSize(horizontal: false, vertical: true)
         if !g.inThisBook.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("BU KİTAPTA")
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .tracking(0.6)
-                    .foregroundStyle(.secondary)
-                Text(g.inThisBook)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(.secondary)
-                    .lineSpacing(1.5)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.top, 2)
+            (Text("Kitapta: ").fontWeight(.semibold) + Text(g.inThisBook))
+                .font(.system(size: 13, design: .serif))
+                .opacity(0.8)
+                .lineSpacing(1.5)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if let place = content.place {
+            MapCardView(place: place)
+                .padding(.top, 4)
+                .transition(.opacity)
         }
     }
 }
 
-private struct KindPill: View {
+struct KindPill: View {
     let kind: Gloss.Kind
     let notOnPage: Bool
 
@@ -125,7 +148,9 @@ private struct KindPill: View {
         .foregroundStyle(.secondary)
     }
 
-    private var label: String {
+    private var label: String { Self.label(for: kind) }
+
+    static func label(for kind: Gloss.Kind) -> String {
         switch kind {
         case .person: "Kişi"
         case .place: "Yer"
@@ -158,8 +183,8 @@ private struct LoadingLines: View {
         VStack(alignment: .leading, spacing: 7) {
             ForEach([1.0, 0.92, 0.6], id: \.self) { f in
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(.white.opacity(on ? 0.14 : 0.07))
-                    .frame(width: (CardView.width - 32) * f, height: 9)
+                    .fill(CardView.ink.opacity(on ? 0.16 : 0.07))
+                    .frame(width: (CardView.width - 36) * f, height: 9)
             }
         }
         .padding(.vertical, 2)

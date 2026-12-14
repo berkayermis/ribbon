@@ -5,7 +5,7 @@ import SwiftUI
 struct MapCardView: View {
     let place: PlaceResult
 
-    static let height: CGFloat = 180
+    static let height: CGFloat = 160
 
     var body: some View {
         Map(initialPosition: .region(MKCoordinateRegion(center: place.coordinate,
@@ -13,11 +13,12 @@ struct MapCardView: View {
                                                         longitudinalMeters: place.spanMeters)),
             interactionModes: [.pan, .zoom]) {
             Marker(place.name, coordinate: place.coordinate)
-                .tint(Color(red: 1, green: 0.72, blue: 0.2))
+                .tint(Color(red: 0.23, green: 0.18, blue: 0))
         }
         .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
         .mapControlVisibility(.hidden)
         .frame(height: Self.height)
+        .environment(\.colorScheme, .light)
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(alignment: .bottomLeading) {
             if let detail = place.detail {
@@ -30,7 +31,7 @@ struct MapCardView: View {
             }
         }
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .strokeBorder(.white.opacity(0.08), lineWidth: 1))
+            .strokeBorder(.black.opacity(0.08), lineWidth: 1))
         .id(place)
     }
 }

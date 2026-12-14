@@ -43,22 +43,18 @@ final class ClaudeBridgeTests: XCTestCase {
         }
     }
 
-    func testCardPlacementPrefersWiderMargin() {
-        let window = NSRect(x: 0, y: 0, width: 1728, height: 1080)
-        let text = NSRect(x: 300, y: 100, width: 900, height: 880)   // sağ boşluk 528, sol 300
-        let r = CardController.placement(size: CGSize(width: 320, height: 200), windowFrame: window,
-                                         textBlock: text, anchor: NSRect(x: 500, y: 700, width: 80, height: 20),
-                                         screen: window)
-        XCTAssertEqual(r.minX, text.maxX + CardController.margin)
-        XCTAssertEqual(r.maxY, 724, accuracy: 1, "kartın üstü ifadenin hizasında")
+    func testCardHangsUnderNotchCentered() {
+        let screen = NSRect(x: 0, y: 0, width: 1728, height: 1117)
+        let r = CardController.hangingPlacement(size: CGSize(width: 376, height: 300), screenFrame: screen, topInset: 32)
+        XCTAssertEqual(r.midX, screen.midX, accuracy: 1, "kart çentiğin ortasında")
+        XCTAssertEqual(r.maxY, 1117 - 32, accuracy: 1, "kartın üstü çentiğin altında")
     }
 
-    func testCardPlacementOverlaysWhenNoMargin() {
-        let window = NSRect(x: 0, y: 0, width: 1000, height: 800)
-        let text = NSRect(x: 60, y: 40, width: 880, height: 720)
-        let r = CardController.placement(size: CGSize(width: 320, height: 200), windowFrame: window,
-                                         textBlock: text, anchor: nil, screen: window)
-        XCTAssertTrue(window.contains(r), "kart pencereden taşmaz")
+    func testCardHangsOnSecondScreen() {
+        let screen = NSRect(x: 1728, y: 200, width: 1920, height: 1080)
+        let r = CardController.hangingPlacement(size: CGSize(width: 376, height: 300), screenFrame: screen, topInset: 25)
+        XCTAssertEqual(r.midX, screen.midX, accuracy: 1)
+        XCTAssertEqual(r.maxY, screen.maxY - 25, accuracy: 1)
     }
 }
 

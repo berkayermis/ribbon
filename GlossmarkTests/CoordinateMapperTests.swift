@@ -75,7 +75,7 @@ final class CardSizeTests: XCTestCase {
     func testCardMeasuresRealSize() {
         let loading = CardContent(provisionalTitle: "Las Vegas", status: .loading)
         let size = CardController.measure(CardView(content: loading, onClose: {}))
-        XCTAssertEqual(size.width, CardView.width, accuracy: 1)
+        XCTAssertEqual(size.width, CardView.width + 2 * CardView.shadowInset, accuracy: 1)
         XCTAssertGreaterThan(size.height, 60)
     }
 }
