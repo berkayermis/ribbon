@@ -22,7 +22,10 @@ final class SpeechService {
     static let finalResultTimeout: Duration = .seconds(1)
 
     private(set) var state: State = .idle
-    private(set) var transcript = ""
+    private(set) var transcript = "" {
+        didSet { if transcript != oldValue, isActive { onTranscript?(transcript) } }
+    }
+    @ObservationIgnored var onTranscript: ((String) -> Void)?
     /// 0–1 arası ses şiddeti (çentikteki küçük dalga için).
     private(set) var level: Float = 0
 
@@ -32,6 +35,10 @@ final class SpeechService {
     @ObservationIgnored private var task: SFSpeechRecognitionTask?
     @ObservationIgnored private var finalWaiter: CheckedContinuation<Void, Never>?
     @ObservationIgnored private var gotFinal = false
+    /// macOS 26'da `AnalyzerSession` (tür silinmiş; eski sürümlerde derlensin diye).
+    @ObservationIgnored private var modern: AnyObject?
+    /// Hangi tanıyıcı kullanılıyor (log ve test için).
+    private(set) var engineName = "SFSpeechRecognizer"
 
     var isActive: Bool { state == .listening || state == .finishing }
 
@@ -39,6 +46,31 @@ final class SpeechService {
         guard !isActive else { return }
         transcript = ""
         gotFinal = false
+
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        input.removeTap(onBus: 0)
+        let onLevel = Self.makeLevelHandler { [weak self] l in
+            guard let self, self.state == .listening else { return }
+            self.level = self.level * 0.6 + l * 0.4
+        }
+
+        if #available(macOS 26.0, *), let target = AnalyzerSession.format {
+            let session = AnalyzerSession(contextualStrings: contextualStrings)
+            session.onText = { [weak self] text in
+                guard let self, self.isActive else { return }
+                self.transcript = text
+            }
+            modern = session
+            engineName = "SpeechAnalyzer"
+            // Bu geri çağrı ses iş parçacığında çalışır; nonisolated yardımcıyla kurulur (Swift 6).
+            input.installTap(onBus: 0, bufferSize: 1024, format: format,
+                             block: Self.makeTapBlock(AnalyzerSession.makeSink(session.continuation, from: format, to: target),
+                                                      onLevel: onLevel))
+            startEngine()
+            return
+        }
+        engineName = "SFSpeechRecognizer"
 
         guard let recognizer, recognizer.isAvailable else {
             state = .error("Konuşma tanıma şu an kullanılamıyor")
@@ -58,25 +90,25 @@ final class SpeechService {
         request.contextualStrings = Array(contextualStrings.prefix(100))
         self.request = request
 
-        let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        input.removeTap(onBus: 0)
         // Bu iki geri çağrı arka plan iş parçacıklarında çalışır. MainActor metodunun içinde
         // yazılırsa Swift 6 onları MainActor'a ait sayar ve çalışma anında uygulamayı durdurur.
         // Bu yüzden nonisolated yardımcılarla kurulurlar.
+        nonisolated(unsafe) let sfRequest = request
         input.installTap(onBus: 0, bufferSize: 1024, format: format,
-                         block: Self.makeTapBlock(request, onLevel: Self.makeLevelHandler { [weak self] l in
-                             guard let self, self.state == .listening else { return }
-                             self.level = self.level * 0.6 + l * 0.4
-                         }))
+                         block: Self.makeTapBlock({ sfRequest.append($0) }, onLevel: onLevel))
         task = recognizer.recognitionTask(with: request, resultHandler: Self.makeResultHandler { [weak self] text, isFinal, failed in
             self?.handle(text: text, isFinal: isFinal, failed: failed)
         })
 
+        startEngine()
+    }
+
+    private func startEngine() {
         do {
             engine.prepare()
             try engine.start()
             state = .listening
+            log.info("listening with \(self.engineName, privacy: .public)")
         } catch {
             log.error("audio engine failed: \(error.localizedDescription, privacy: .public)")
             teardown()
@@ -92,6 +124,16 @@ final class SpeechService {
 
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
+
+        if #available(macOS 26.0, *), let session = modern as? AnalyzerSession {
+            let text = await session.finish()
+            modern = nil
+            if !text.isEmpty { transcript = text }
+            let result = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+            teardown()
+            state = .idle
+            return result
+        }
         request?.endAudio()
 
         if !gotFinal {
@@ -116,11 +158,10 @@ final class SpeechService {
     }
 
     private nonisolated static func makeTapBlock(
-        _ request: SFSpeechAudioBufferRecognitionRequest, onLevel: @escaping @Sendable (Float) -> Void
+        _ sink: @escaping @Sendable (AVAudioPCMBuffer) -> Void, onLevel: @escaping @Sendable (Float) -> Void
     ) -> AVAudioNodeTapBlock {
-        nonisolated(unsafe) let request = request
-        return { buffer, _ in
-            request.append(buffer)
+        { buffer, _ in
+            sink(buffer)
             onLevel(Self.rmsLevel(buffer))
         }
     }
@@ -170,6 +211,8 @@ final class SpeechService {
         engine.inputNode.removeTap(onBus: 0)
         task?.cancel()
         task = nil
+        if #available(macOS 26.0, *), let session = modern as? AnalyzerSession { session.cancel() }
+        modern = nil
         request = nil
         resumeWaiter()
     }

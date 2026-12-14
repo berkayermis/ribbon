@@ -67,6 +67,10 @@ final class AppState {
     }
 
     func start() {
+        speech.onTranscript = { [weak self] text in
+            guard let self else { return }
+            self.query.preview(Self.joinQuestion(prefix: self.questionPrefix, text))
+        }
         permissions.refresh()
         overlay.start()
         pipeline.start()

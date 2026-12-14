@@ -48,6 +48,24 @@ final class QueryCoordinator {
         self.bridge = bridge
     }
 
+    /// Konuşurken: kısmi transkriptten ifadeyi bul ve hemen vurgula. Kart açılmaz, Claude beklenmez.
+    func preview(_ partial: String) {
+        guard card == nil, let page = pipeline.page, !page.containsSecrets, !page.words.isEmpty else { return }
+        let phrase = QuestionParser.phrase(from: partial)
+        guard Self.isPreviewable(phrase), let match = LocalMatcher.match(phrase: phrase, in: page) else { return }
+        guard highlight?.match.wordIndices != match.wordIndices else { return }
+        highlight = Highlight(match: match, pageHash: page.hash, layoutID: page.layoutID)
+        onChange?()
+    }
+
+    /// Yarım cümlede "the", "what" gibi sözcükler rastgele vurgulanmasın.
+    nonisolated static func isPreviewable(_ phrase: String) -> Bool {
+        let common: Set<String> = ["the", "and", "that", "this", "what", "where", "who", "when", "why",
+                                   "how", "does", "mean", "about", "is", "are", "was", "of", "in", "a", "an"]
+        let words = phrase.lowercased().split(separator: " ").map(String.init)
+        return phrase.count >= 4 && words.contains { !common.contains($0) && $0.count >= 3 }
+    }
+
     /// keyUp sonrası çağrılır.
     func ask(_ question: String) {
         task?.cancel()

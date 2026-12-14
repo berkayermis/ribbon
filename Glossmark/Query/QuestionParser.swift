@@ -13,6 +13,13 @@ enum QuestionParser {
         "define", "meaning of", "describe",
     ]
 
+    /// Soru kalıbından sonra gelen işaret sözcükleri: "what is that downfall" → "downfall".
+    /// "the" bilerek yok: "the River" kitapta bir ad.
+    private static let determiners: [String] = [
+        "the word", "the term", "the phrase", "the name", "this word", "this term",
+        "that", "this", "these", "those", "a", "an",
+    ]
+
     /// Sondaki dolgu kelimeleri.
     private static let suffixes: [String] = [
         "located", "mean", "means", "refer to", "stand for", "exactly", "again", "here",
@@ -29,6 +36,10 @@ enum QuestionParser {
         let lower = s.lowercased()
         if let p = prefixes.first(where: { lower == $0 || lower.hasPrefix($0 + " ") }) {
             s = String(s.dropFirst(p.count)).trimmingCharacters(in: .whitespaces)
+        }
+        let afterPrefix = s.lowercased()
+        if let d = determiners.first(where: { afterPrefix.hasPrefix($0 + " ") }) {
+            s = String(s.dropFirst(d.count)).trimmingCharacters(in: .whitespaces)
         }
 
         var changed = true

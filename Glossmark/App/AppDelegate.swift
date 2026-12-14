@@ -13,6 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if #available(macOS 26.0, *) {
+            Task { await AnalyzerSession.prepare() }
+        }
         guard !isRunningTests else { return }
         state.start()
         notch = NotchController(state: state) { [weak self] in self?.showOnboarding() }
