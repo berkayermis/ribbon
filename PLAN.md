@@ -1,7 +1,7 @@
-# Glossmark — Kindle için ekran üstü okuma asistanı (macOS)
+# Ribbon — Kindle için ekran üstü okuma asistanı (macOS)
 
-> Ürün adı: **Glossmark** (gloss + bookmark). "Gloss", bir metindeki kelimenin kenar boşluğuna yazılan açıklamasıdır.
-> Bundle id önerisi: `com.<senin-alanın>.glossmark`. Xcode target ve modül adı: `Glossmark`.
+> Ürün adı: **Ribbon** (gloss + bookmark). "Gloss", bir metindeki kelimenin kenar boşluğuna yazılan açıklamasıdır.
+> Bundle id önerisi: `com.<senin-alanın>.ribbon`. Xcode target ve modül adı: `Ribbon`.
 > Bu dosya, uygulamayı sıfırdan yazacak geliştiriciye (insan veya agent) yazıldı.
 > Örnek sayfa: `fixtures/on-the-edge-p2.png` (Nate Silver, *On the Edge*, Kindle for Mac, sayfa 2).
 
@@ -9,20 +9,20 @@
 
 ## 1. Ürün tanımı
 
-Kullanıcı Kindle for Mac'te İngilizce kitap okur. Glossmark arka planda çalışır.
+Kullanıcı Kindle for Mac'te İngilizce kitap okur. Ribbon arka planda çalışır.
 
-1. Glossmark, Kindle penceresini sürekli okur. Her kelimeyi ve kelimenin ekrandaki yerini bilir.
+1. Ribbon, Kindle penceresini sürekli okur. Her kelimeyi ve kelimenin ekrandaki yerini bilir.
 2. Kullanıcı bir tuşu basılı tutar ve soru sorar. Örnek: *"What is DraftKings?"*
-3. Glossmark, sayfadaki ilgili kelimenin altını hemen çizer.
+3. Ribbon, sayfadaki ilgili kelimenin altını hemen çizer.
 4. Kindle'ın boş kenarında bir kart açılır. Kartta açıklama yazar.
 5. Soru bir yer hakkındaysa kartta harita da gösterilir. Örnek: *"Where is Las Vegas located?"*
-6. Kullanıcı sormasa da Glossmark her sayfadaki kişileri, yerleri, şirketleri ve kavramları bulur. Bunları ince noktalı çizgiyle işaretler.
+6. Kullanıcı sormasa da Ribbon her sayfadaki kişileri, yerleri, şirketleri ve kavramları bulur. Bunları ince noktalı çizgiyle işaretler.
 
 Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** ile erişilir, API anahtarı kullanılmaz (bkz. §5).
 
 ### v1 kapsamı
 - Sadece macOS. Native Swift.
-- Sadece Kindle for Mac. (Kindle web desteği 2026-12-14'te eklendi, aynı gün güvenlik nedeniyle kaldırıldı: Glossmark Kindle for Mac dışında hiçbir pencereyi görmez.)
+- Sadece Kindle for Mac. (Kindle web desteği 2026-12-14'te eklendi, aynı gün güvenlik nedeniyle kaldırıldı: Ribbon Kindle for Mac dışında hiçbir pencereyi görmez.)
 - Ses girişi var, **ses çıkışı yok**. Cevaplar sadece yazı olarak gösterilir.
 - Dinleme modu: **push-to-talk** (tuşa basılı tut, konuş, bırak).
 
@@ -37,13 +37,13 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 |---|---|---|
 | Dil / UI | Swift 6, SwiftUI + AppKit | OCR, ses, harita ve overlay pencereleri Apple'ın kendi kütüphaneleri |
 | Min. macOS | 14.0 (Sonoma) | `SCScreenshotManager` macOS 14 ile geldi |
-| Ekran yakalama | ScreenCaptureKit (`SCShareableContent`, `SCContentFilter(desktopIndependentWindow:)`, `SCScreenshotManager.captureImage`) | Sadece Kindle penceresini yakalar. Glossmark'un kendi overlay'i görüntüye girmez |
+| Ekran yakalama | ScreenCaptureKit (`SCShareableContent`, `SCContentFilter(desktopIndependentWindow:)`, `SCScreenshotManager.captureImage`) | Sadece Kindle penceresini yakalar. Ribbon'un kendi overlay'i görüntüye girmez |
 | OCR | Vision `VNRecognizeTextRequest` (`.accurate`, dil `en-US`) | Kelime başına bounding box verir (`VNRecognizedText.boundingBox(for:)`) |
 | Ses → metin | `SFSpeechRecognizer` + `AVAudioEngine`, `requiresOnDeviceRecognition = true` | Ücretsiz, cihaz üstü, hızlı. macOS 26+ varsa `SpeechAnalyzer`/`SpeechTranscriber` sonraki adımda denenebilir |
 | Global kısayol | [`sindresorhus/KeyboardShortcuts`](https://github.com/sindresorhus/KeyboardShortcuts) (`onKeyDown` / `onKeyUp`) | Basılı tutma için keyDown/keyUp verir. Carbon hotkey kullanır, Accessibility izni istemez |
 | Harita | MapKit: `MKLocalSearch` (yer adı → koordinat) + SwiftUI `Map` | Ücretsiz. Koordinatı LLM'den alma |
 | Claude | Yerel `claude` CLI (Claude Code), kalıcı süreç, stream-json | Kullanıcının aboneliğini kullanır |
-| Önbellek | SQLite (GRDB) veya `Application Support/Glossmark/` altında JSON | Aynı sayfa için Claude'a ikinci kez gitme |
+| Önbellek | SQLite (GRDB) veya `Application Support/Ribbon/` altında JSON | Aynı sayfa için Claude'a ikinci kez gitme |
 | Dağıtım | Sandbox **kapalı**, Developer ID veya sabit dev sertifikası ile imza | Sandbox, `claude` sürecini başlatmayı engeller |
 
 ---
@@ -51,7 +51,7 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 ## 3. Mimari
 
 ```
-┌──────────────────────── Glossmark.app (çentik paneli, Dock ikonu yok) ───────────────────────┐
+┌──────────────────────── Ribbon.app (çentik paneli, Dock ikonu yok) ───────────────────────┐
 │                                                                                           │
 │  KindleWindowTracker ──► PageCapture ──► OCRService ──► PageModel (kelimeler + kutular)  │
 │        │ (pencere frame)       │ (her ~700ms)              │                              │
@@ -74,7 +74,7 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 ### Modüller
 
 **`NotchController`** (2026-12-14 kullanıcı kararı: menü çubuğu ikonu yerine)
-- Glossmark'ın tek arayüzü MacBook ekranının çentiğine oturan siyah paneldir. Menü çubuğu ikonu yoktur.
+- Ribbon'ın tek arayüzü MacBook ekranının çentiğine oturan siyah paneldir. Menü çubuğu ikonu yoktur.
 - Kapalıyken çentik biçimindedir. Sağda küçük kitap simgesi durumu gösterir. Fareyle üstüne gelince çentikten sarı bir ayraç şerit sarkar: sayfa numarası ve kitapta ilerleme. Sorun olunca şerit turuncu olur. Şeride tıklayınca menü açılır (Kurulum, kelime kutuları, çıkış). (2026-12-15 kullanıcı kararı: "Ayraç şerit" konsepti.)
 - Fareyle üstüne gelince açılır: Kindle durumu, claude durumu, eksik izinler, Kurulum / Yeniden ara / Çık.
 - Sadece çentikli yerleşik ekranda görünür. Harici monitörde sahte çentik yoktur.
@@ -198,7 +198,7 @@ Beklenen JSON (şemayı doğrula, geçersizse bir kez yeniden iste):
 ## 5. ClaudeBridge — abonelik ile Claude
 
 ### Yaklaşım
-Glossmark, kullanıcının makinesindeki `claude` CLI'ını alt süreç olarak çalıştırır. CLI zaten kullanıcının Claude aboneliği ile giriş yapmıştır. Glossmark API anahtarı saklamaz.
+Ribbon, kullanıcının makinesindeki `claude` CLI'ını alt süreç olarak çalıştırır. CLI zaten kullanıcının Claude aboneliği ile giriş yapmıştır. Ribbon API anahtarı saklamaz.
 
 > **Uyarı:** Anthropic, üçüncü parti ürünlerin claude.ai girişini kullanmasına izin vermiyor. Bu araç sadece kullanıcının kendi bilgisayarında, kişisel kullanım için tasarlandı. Başkalarına dağıtılacaksa API anahtarı moduna geçilmeli. Bu yüzden `ClaudeBridge` bir protokol olsun: `CLIBridge` (v1) ve ileride `APIBridge`.
 
@@ -207,15 +207,15 @@ Glossmark, kullanıcının makinesindeki `claude` CLI'ını alt süreç olarak �
 2. **Kalıcı süreç.** Her soruda yeni süreç başlatmak birkaç saniye kaybettirir. Bunun yerine tek bir süreç açık tutulur:
    ```
    claude -p --input-format stream-json --output-format stream-json --verbose \
-          --model <haiku|sonnet> --append-system-prompt "<Glossmark sistem promptu>" ...
+          --model <haiku|sonnet> --append-system-prompt "<Ribbon sistem promptu>" ...
    ```
    Soruları stdin'e JSON satırı olarak yaz. stdout'tan stream-json olaylarını oku ve `result` olayında cevabı al.
    - **M4 uygulaması (claude 2.1.346 ile doğrulandı):** `--system-prompt` (Claude Code'un varsayılan promptunun tamamen yerine geçer; `--append-system-prompt`'tan daha sıkı izolasyon), `--json-schema` (cevap `result` olayının `structured_output` alanında), `--effort low`. İzolasyon: `--safe-mode --setting-sources "" --strict-mcp-config --mcp-config '{"mcpServers":{}}' --tools "" --permission-prompts none --no-session-persistence`. `--bare` kullanılmaz: abonelik girişini (OAuth) kapatır.
 3. **Kullanıcının Claude Code ayarlarını izole et.** Bu çok önemli. Kullanıcının global `CLAUDE.md` dosyası, hook'ları (ör. her cevabın sonuna durum satırı ekleyen bir Stop hook'u var) ve çok sayıda MCP sunucusu var. Bunlar yüklenirse JSON bozulur ve başlangıç yavaşlar. Yapılacaklar:
-   - Süreci boş, Glossmark'a ait bir çalışma dizininde başlat (`~/Library/Application Support/Glossmark/claude-cwd`).
+   - Süreci boş, Ribbon'a ait bir çalışma dizininde başlat (`~/Library/Application Support/Ribbon/claude-cwd`).
    - Kullanıcı ayarlarını, hook'ları ve MCP'yi yüklemeyen bayrakları kullan. `claude --help` çıktısıyla doğrula. Aday bayraklar: `--setting-sources`, `--strict-mcp-config` + boş `--mcp-config`, araçları kapatan bayrak (`--tools` / `--disallowedTools`).
    - Varsa yapılandırılmış çıktı bayrağını kullan (`--json-schema`). Yoksa prompt ile JSON iste ve doğrula.
-   - **Kabul testi:** Glossmark'tan gelen bir cevapta kullanıcının hook çıktısı veya CLAUDE.md etkisi görünmemeli.
+   - **Kabul testi:** Ribbon'dan gelen bir cevapta kullanıcının hook çıktısı veya CLAUDE.md etkisi görünmemeli.
 4. **Bağlam büyümesi.** Kalıcı oturum her soruyla büyür. Her sayfa değişiminde veya 10 sorudan sonra süreci yeniden başlat. Yeniden başlatmayı arka planda yap (yedek bir süreci önceden ısıt), böylece kullanıcı beklemez.
 5. **İki ayrı kanal.** `ask` kanalı kullanıcının sorularına, `annotate` kanalı proaktif terimlere ayrılır. Bir soru, devam eden bir annotate işinin arkasında beklememeli.
 6. **Model.** Varsayılan: `ask` = Haiku (hız), `annotate` = Haiku. Ayarlarda `ask` için Sonnet seçeneği olsun.
@@ -224,7 +224,7 @@ Glossmark, kullanıcının makinesindeki `claude` CLI'ını alt süreç olarak �
 
 ### Sistem promptu taslağı
 ```
-You are Glossmark, a reading companion. The user is reading a book in Kindle.
+You are Ribbon, a reading companion. The user is reading a book in Kindle.
 You receive the current page text (numbered lines) and either a spoken question
 or an annotation request. Answer ONLY with JSON matching the schema.
 - "anchor" must be copied verbatim from the page text. Prefer the shortest span
@@ -269,10 +269,10 @@ or an annotation request. Answer ONLY with JSON matching the schema.
 ## 8. Proje yapısı
 
 ```
-Glossmark/
-├─ Glossmark.xcodeproj  (veya Package.swift + Xcode app target)
-├─ Glossmark/
-│  ├─ App/            GlossmarkApp.swift, AppDelegate.swift (çentik paneli, LSUIElement = YES)
+Ribbon/
+├─ Ribbon.xcodeproj  (veya Package.swift + Xcode app target)
+├─ Ribbon/
+│  ├─ App/            RibbonApp.swift, AppDelegate.swift (çentik paneli, LSUIElement = YES)
 │  ├─ Capture/        KindleWindowTracker.swift, PageCapture.swift, ImageDiff.swift
 │  ├─ OCR/            OCRService.swift, PageModel.swift, CoordinateMapper.swift
 │  ├─ Speech/         PushToTalkHotkey.swift, SpeechService.swift
@@ -282,7 +282,7 @@ Glossmark/
 │  ├─ Overlay/        OverlayController.swift, UnderlineLayer.swift, CardPanel.swift, CardView.swift, MapCardView.swift
 │  ├─ Storage/        Cache.swift, Settings.swift
 │  └─ Onboarding/     PermissionsView.swift
-├─ GlossmarkTests/
+├─ RibbonTests/
 │  ├─ fixtures/on-the-edge-p2.png
 │  ├─ OCRServiceTests.swift      (fixture → beklenen kelimeler/kutular)
 │  ├─ LocalMatcherTests.swift

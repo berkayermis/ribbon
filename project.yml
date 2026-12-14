@@ -1,4 +1,4 @@
-name: Glossmark
+name: Ribbon
 options:
   bundleIdPrefix: com.berkayermis
   deploymentTarget:
@@ -10,53 +10,53 @@ settings:
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     SWIFT_STRICT_CONCURRENCY: complete
 targets:
-  Glossmark:
+  Ribbon:
     type: application
     platform: macOS
     sources:
-      - path: Glossmark
+      - path: Ribbon
     info:
-      path: Glossmark/Info.plist
+      path: Ribbon/Info.plist
       properties:
-        CFBundleDisplayName: Glossmark
+        CFBundleDisplayName: Ribbon
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: "1"
         LSUIElement: true
         LSMinimumSystemVersion: "14.0"
-        NSMicrophoneUsageDescription: "Glossmark, tuşu basılı tuttuğunda sorduğun soruyu duymak için mikrofonu kullanır."
-        NSSpeechRecognitionUsageDescription: "Glossmark, sorunu cihaz üstünde yazıya dökmek için konuşma tanımayı kullanır."
+        NSMicrophoneUsageDescription: "Ribbon, tuşu basılı tuttuğunda sorduğun soruyu duymak için mikrofonu kullanır."
+        NSSpeechRecognitionUsageDescription: "Ribbon, sorunu cihaz üstünde yazıya dökmek için konuşma tanımayı kullanır."
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.berkayermis.glossmark
-        PRODUCT_NAME: Glossmark
+        PRODUCT_BUNDLE_IDENTIFIER: com.berkayermis.ribbon
+        PRODUCT_NAME: Ribbon
         CODE_SIGN_STYLE: Manual
         # Sabit dev sertifikası: TCC izinleri her build'de sıfırlanmasın.
         CODE_SIGN_IDENTITY: "7BF5D0789212D33ED1EE8B7C6F349DFFA1B4D72C"
         DEVELOPMENT_TEAM: ""
         ENABLE_HARDENED_RUNTIME: NO
         ENABLE_APP_SANDBOX: NO
-  GlossmarkTests:
+  RibbonTests:
     type: bundle.unit-test
     platform: macOS
     sources:
-      - path: GlossmarkTests
+      - path: RibbonTests
     dependencies:
-      - target: Glossmark
+      - target: Ribbon
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.berkayermis.glossmark.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.berkayermis.ribbon.tests
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "7BF5D0789212D33ED1EE8B7C6F349DFFA1B4D72C"
         DEVELOPMENT_TEAM: ""
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Glossmark.app/Contents/MacOS/Glossmark"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Ribbon.app/Contents/MacOS/Ribbon"
         BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
-  Glossmark:
+  Ribbon:
     build:
       targets:
-        Glossmark: all
-        GlossmarkTests: [test]
+        Ribbon: all
+        RibbonTests: [test]
     test:
       targets:
-        - GlossmarkTests
+        - RibbonTests

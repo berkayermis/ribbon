@@ -1,4 +1,4 @@
-# Glossmark
+# Ribbon
 
 Kindle for Mac için ekran üstü okuma asistanı. Ayrıntılar: [PLAN.md](PLAN.md). Güvenlik: [SECURITY.md](SECURITY.md).
 
@@ -6,11 +6,11 @@ Kindle for Mac için ekran üstü okuma asistanı. Ayrıntılar: [PLAN.md](PLAN.
 ```sh
 brew install xcodegen      # bir kez
 xcodegen generate
-xcodebuild -project Glossmark.xcodeproj -scheme Glossmark -derivedDataPath build build
-open build/Build/Products/Debug/Glossmark.app
+xcodebuild -project Ribbon.xcodeproj -scheme Ribbon -derivedDataPath build build
+open build/Build/Products/Debug/Ribbon.app
 ```
 
 ## Test
 ```sh
-xcodebuild -project Glossmark.xcodeproj -scheme Glossmark -derivedDataPath build test
+xcodebuild -project Ribbon.xcodeproj -scheme Ribbon -derivedDataPath build test
 ```
