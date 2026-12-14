@@ -132,7 +132,7 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 - `CardPanel`: `NSPanel`, stil `.nonactivatingPanel`. Kart açılınca Kindle odağı kaybetmemeli. Ok tuşuyla sayfa çevirme çalışmaya devam etmeli.
   - Yerleşim: metin bloğunun solundaki ve sağındaki boşluğu hesapla, geniş olanı seç. Kartı alt çizginin hizasına koy ve ekrandan taşırma.
   - Kartın üstünde ince bir çizgi altı çizili kelimeye bağlanır (isteğe bağlı, cilalama aşaması).
-  - Kapatma: Esc, kart dışına tıklama, sayfa değişimi veya yeni soru.
+  - Kapatma: Esc, × düğmesi, sayfa değişimi veya yeni soru. (Sapma, 2026-12-14: kart dışına tıklama kartı kapatmaz. Kindle'a tıklayıp odağı geri almak kartı yok ediyordu.)
   - Boşluk yoksa (küçük pencere) kart Kindle penceresinin üstüne biner. Bu kabul edilebilir.
 
 ---
