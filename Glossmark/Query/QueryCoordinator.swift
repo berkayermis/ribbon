@@ -95,6 +95,13 @@ final class QueryCoordinator {
             case .success(let gloss):
                 self.applyAnchor(gloss, page: self.pipeline.page ?? page)
                 self.card?.status = .loaded(gloss)
+                if gloss.kind == .place, let q = gloss.placeQuery {
+                    self.onChange?()
+                    if let place = await PlaceLookup.find(q),
+                       !Task.isCancelled, self.card?.id == cardID {
+                        self.card?.place = place
+                    }
+                }
             case .failure(let error):
                 self.card?.status = .failed(error.userMessage)
             }

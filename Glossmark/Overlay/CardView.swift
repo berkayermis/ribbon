@@ -12,6 +12,8 @@ struct CardContent: Equatable {
     /// Yüklenirken gösterilen başlık (sorudan çıkan ifade).
     var provisionalTitle: String
     var status: Status
+    /// Yer sorusuysa Apple Haritalar'dan gelen konum (M5).
+    var place: PlaceResult?
 }
 
 /// Açıklama kartı. Sakin, okunaklı; Kindle'ın koyu temasına uyar.
@@ -77,6 +79,10 @@ struct CardView: View {
 
     @ViewBuilder
     private func loaded(_ g: Gloss) -> some View {
+        if let place = content.place {
+            MapCardView(place: place)
+                .transition(.opacity)
+        }
         Text(g.summary)
             .font(.system(size: 13))
             .foregroundStyle(.primary.opacity(0.92))

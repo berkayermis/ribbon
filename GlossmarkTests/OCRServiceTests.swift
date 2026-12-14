@@ -4,11 +4,16 @@ import XCTest
 
 final class OCRServiceTests: XCTestCase {
 
-    static func fixtureImage() throws -> CGImage {
+    func testChartPageIsNotSensitive() throws {
+        let page = try OCRService.recognize(try Self.fixtureImage("on-the-edge-chart.png"))
+        XCTAssertFalse(page.containsSecrets, "grafik sayfası gizli bilgi sayıldı")
+    }
+
+    static func fixtureImage(_ name: String = "on-the-edge-p2.png") throws -> CGImage {
         // Testler kök dizindeki fixture'ı kullanır (kopyası tutulmaz).
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("fixtures/on-the-edge-p2.png")
+            .appendingPathComponent("fixtures/\(name)")
         let data = try Data(contentsOf: url)
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else {

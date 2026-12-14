@@ -309,7 +309,7 @@ Glossmark/
 **M4 — Açıklama.** `CLIBridge` + `CardPanel`.
 *Bitti sayılır:* Kart 4 sn içinde dolar. Kindle odağı kaybetmez. Kullanıcı hook'ları cevaba karışmaz.
 
-**M5 — Harita.** `place` türü için MapKit kartı.
+**M5 — Harita.** `place` türü için MapKit kartı. (2026-12-15: yapıldı. Kartta 288×180 harita, sarı iğne, sol altta "Eyalet, Ülke" etiketi.)
 *Bitti sayılır:* "Where is Las Vegas located?" sorusunda Nevada'yı gösteren harita çıkar.
 
 **M6 — Proaktif terimler.** `Annotator` + önbellek + hover.

@@ -26,6 +26,16 @@ final class SensitiveTextScannerTests: XCTestCase {
     }
 
     /// Kart numarası daha uzun bir rakam dizisinin içinde de bulunmalı.
+    func testChartAxesAreNotCards() {
+        for text in ["2000 2005 2010 2015 2020",
+                     "$0 2000 2005 2010 2015 2020 Nominal Inflation-Adjusted",
+                     "$7B $6B $5B $4B $3B $2B $1B $0",
+                     "1990 1995 2000 2005 2010",
+                     "ISBN 978-0-593-29355-9"] {
+            XCTAssertFalse(SensitiveTextScanner.containsSensitive(text), text)
+        }
+    }
+
     func testCardInsideLongerDigitRun() {
         XCTAssertTrue(SensitiveTextScanner.containsSensitive("ref 9 4111 1111 1111 1111 7"))
         XCTAssertTrue(SensitiveTextScanner.containsSensitive("00004111111111111111"))

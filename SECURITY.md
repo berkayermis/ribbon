@@ -48,3 +48,9 @@ Başka bir uygulama odağı alınca kart hemen gizlenmez. Glossmark, Kindle penc
 pencerelerin sadece **katmanını, sahip PID'sini ve çerçevesini** okur. Başlık, ad ve içerik okunmaz.
 Kindle'ın %25'inden fazlası örtülüyse kart ve vurgu gizlenir. Yakalama kuralı değişmedi: görüntü
 yine sadece Kindle penceresinden alınır.
+
+### Harita (M5, 2026-12-15)
+Soru bir yer hakkındaysa Glossmark Apple Haritalar'a (`MKLocalSearch`) sadece Claude'un döndürdüğü yer adını gönderir, örneğin "Las Vegas, Nevada, USA". Sayfa metni, soru ve görüntü gönderilmez. Sonuç bellekte önbelleklenir, diske yazılmaz.
+
+### Kart numarası kuralı (2026-12-15)
+Kart numarası artık gerçek bir kart başlangıcı (IIN) ve Luhn ister. Gruplu dizilerde sadece grup sınırlarındaki pencereler denenir. Bütün grupları yıl olan diziler (grafik ekseni) kart sayılmaz. Sebep: kitaptaki bir grafiğin yıl ekseni ("2000 2005 2010 2015") gizli bilgi sanılıyordu. Ayraçsız uzun dizilerde her pencere hâlâ denenir.
