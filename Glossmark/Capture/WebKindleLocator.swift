@@ -21,13 +21,13 @@ enum WebKindleLocator {
     }
 
     /// Firefox desteklenmez: AppleScript ile sekme adresi vermez.
+    /// Arc desteklenmez: sekme başlıkları sol kenar çubuğunda; üstten kırpma onları temizlemez.
     static let supportedBrowsers: [Browser] = [
         Browser(bundleID: "com.apple.Safari", name: "Safari", dialect: .safari),
         Browser(bundleID: "com.apple.SafariTechnologyPreview", name: "Safari Technology Preview", dialect: .safari),
         Browser(bundleID: "com.google.Chrome", name: "Google Chrome", dialect: .chromium),
         Browser(bundleID: "com.brave.Browser", name: "Brave", dialect: .chromium),
         Browser(bundleID: "com.microsoft.edgemac", name: "Microsoft Edge", dialect: .chromium),
-        Browser(bundleID: "company.thebrowser.Browser", name: "Arc", dialect: .chromium),
     ]
 
     static func browser(bundleID: String) -> Browser? {

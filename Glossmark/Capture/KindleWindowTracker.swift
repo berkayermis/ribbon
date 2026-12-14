@@ -131,10 +131,20 @@ final class KindleWindowTracker {
         guard case .web = window.source, let browser = WebKindleLocator.browser(bundleID: window.bundleID)
         else { return true }
         let result = await WebKindleLocator.lookup(in: [browser])
-        return result.matches.contains {
+        // Tam olarak bir Kindle penceresi bu çerçevede olmalı.
+        let same = result.matches.filter {
             CaptureGuard.isAllowedWebKindle(bundleID: $0.browserBundleID, url: $0.url)
                 && Self.framesMatch($0.bounds, window.frame)
         }
+        guard same.count == 1 else { return false }
+        // Yakalama sırasında aynı çerçeveye başka bir tarayıcı penceresi gelmiş olabilir.
+        guard let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+        else { return false }
+        let sameFrame = content.windows.filter {
+            $0.owningApplication?.bundleIdentifier == window.bundleID && Self.isNormalWindow($0)
+                && Self.framesMatch($0.frame, window.frame)
+        }
+        return sameFrame.count == 1 && sameFrame.first?.windowID == window.windowID
     }
 
     // MARK: - Seçim
@@ -184,7 +194,10 @@ final class KindleWindowTracker {
                     && isNormalWindow($0)
                     && framesMatch($0.frame, match.bounds)
             }
-            if let w = best(candidates) { found.append((w, match)) }
+            // Kimlik çerçeveyle eşleşiyor. Aynı çerçevede birden fazla pencere varsa hangisinin
+            // Kindle olduğu bilinemez: reddet (fail closed).
+            guard candidates.count == 1, let w = candidates.first else { continue }
+            found.append((w, match))
         }
         guard let (w, match) = found.max(by: { a, b in
             if a.0.isOnScreen != b.0.isOnScreen { return !a.0.isOnScreen }

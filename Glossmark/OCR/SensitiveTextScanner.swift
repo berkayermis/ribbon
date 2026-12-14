@@ -25,14 +25,20 @@ enum SensitiveTextScanner {
         return containsCardNumber(text)
     }
 
-    /// 13–19 haneli, Luhn kontrolünden geçen sayı (boşluk/tire ayraçlı olabilir).
+    /// Rakam ve ayraç (boşluk/tire) dizilerinde her 13–19 haneli ardışık pencereyi Luhn ile dener.
+    /// Uzun dizilerde de kart numarası gizlenemez.
     static func containsCardNumber(_ text: String) -> Bool {
-        guard let re = try? NSRegularExpression(pattern: #"(?:\d[ \-]?){13,19}"#) else { return false }
+        guard let re = try? NSRegularExpression(pattern: #"\d(?:[ \-]?\d)+"#) else { return false }
         let range = NSRange(text.startIndex..., in: text)
         for m in re.matches(in: text, range: range) {
             guard let r = Range(m.range, in: text) else { continue }
             let digits = text[r].compactMap(\.wholeNumberValue)
-            if (13...19).contains(digits.count), luhn(digits) { return true }
+            guard digits.count >= 13 else { continue }
+            for length in 13...min(19, digits.count) {
+                for start in 0...(digits.count - length) where luhn(Array(digits[start..<(start + length)])) {
+                    return true
+                }
+            }
         }
         return false
     }

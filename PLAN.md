@@ -22,7 +22,7 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 
 ### v1 kapsamı
 - Sadece macOS. Native Swift.
-- Kindle for Mac **ve** tarayıcıdaki Kindle web okuyucusu (`read.amazon.*`). Web desteği 2026-12-14'te kullanıcı kararıyla eklendi. Desteklenen tarayıcılar: Safari, Chrome, Brave, Edge, Arc. Firefox desteklenmez (AppleScript ile sekme adresi vermez).
+- Kindle for Mac **ve** tarayıcıdaki Kindle web okuyucusu (`read.amazon.*`). Web desteği 2026-12-14'te kullanıcı kararıyla eklendi. Desteklenen tarayıcılar: Safari, Chrome, Brave, Edge. Firefox (sekme adresi vermez) ve Arc (sekme başlıkları kenar çubuğunda) desteklenmez.
 - Ses girişi var, **ses çıkışı yok**. Cevaplar sadece yazı olarak gösterilir.
 - Dinleme modu: **push-to-talk** (tuşa basılı tut, konuş, bırak).
 

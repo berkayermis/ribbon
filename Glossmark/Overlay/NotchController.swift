@@ -59,8 +59,15 @@ final class NotchController {
                                  showOnboarding: { [weak self] in self?.showOnboarding() })
             let panel = NotchPanel()
             let host = NotchHostingView(rootView: root)
+            // SwiftUI pencere boyutuna karışmasın: boyutu sadece setExpanded animasyonu belirler.
+            // (Aksi hâlde iki taraf aynı anda boyut değiştirir ve AppKit NSGenericException fırlatır.)
+            host.sizingOptions = []
             host.onHoverChange = { [weak self] inside in self?.hoverChanged(inside) }
-            panel.contentView = host
+            let container = NSView()
+            host.frame = container.bounds
+            host.autoresizingMask = [.width, .height]
+            container.addSubview(host)
+            panel.contentView = container
             self.panel = panel
         }
         model.isExpanded = false

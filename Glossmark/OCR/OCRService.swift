@@ -53,7 +53,13 @@ enum OCRService {
         }
 
         var lines = mergeIntoVisualLines(pieces)
-        if isWebPage { lines = dropBrowserUI(lines) }
+        if isWebPage {
+            guard let kept = dropBrowserUI(lines, chromeCropped: cropTop > 0) else {
+                // Tarayıcı arayüzünün nerede bittiği bilinmiyor: hiçbir metni kullanma (fail closed).
+                return PageModel.build(rawLines: [], imageSize: CGSize(width: fullW, height: fullH))
+            }
+            lines = kept
+        }
         return PageModel.build(rawLines: lines, imageSize: CGSize(width: fullW, height: fullH))
     }
 
@@ -92,12 +98,13 @@ enum OCRService {
     }
 
     /// İkinci güvenlik katmanı: kırpmadan kaçan adres çubuğu satırını ve üstündeki her şeyi at.
-    static func dropBrowserUI(_ lines: [RawLine]) -> [RawLine] {
+    /// Sınır hiç bulunamadıysa (kırpma yok ve adres satırı yok) `nil` döner: sonuç kullanılmaz.
+    static func dropBrowserUI(_ lines: [RawLine], chromeCropped: Bool) -> [RawLine]? {
         let sorted = lines.sorted { $0.box.midY < $1.box.midY }
         guard let last = sorted.lastIndex(where: {
             let t = $0.text.lowercased()
             return t.contains("read.amazon") || t.contains("http://") || t.contains("https://")
-        }) else { return sorted }
+        }) else { return chromeCropped ? sorted : nil }
         return Array(sorted[(last + 1)...])
     }
 }

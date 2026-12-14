@@ -23,6 +23,8 @@ struct NotchView: View {
             }
         }
         .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .ignoresSafeArea()
     }
 
     // MARK: Kapalı

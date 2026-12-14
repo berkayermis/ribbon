@@ -12,7 +12,9 @@ Varsayılan karar **reddet**. Glossmark sadece Kindle sayfasını görür. Başk
 - Ekran görüntüleri diske yazılmaz ve hiçbir yere gönderilmez.
 
 ### Kindle web (tarayıcı)
-- Desteklenen tarayıcılar: Safari, Chrome, Brave, Edge, Arc. Firefox desteklenmez.
+- Desteklenen tarayıcılar: Safari, Chrome, Brave, Edge. Firefox desteklenmez (sekme adresi vermez). Arc desteklenmez (sekme başlıkları kenar çubuğunda, kırpılamaz).
+- Pencere kimliği çerçeveyle eşleşir. Aynı tarayıcıda aynı çerçevede birden fazla pencere varsa yakalama yapılmaz (fail closed). Yakalamadan sonra da aynı kontrol tekrarlanır.
+- Tarayıcı arayüzünün sınırı bulunamazsa (kırpma yok ve adres satırı yok) OCR sonucu atılır (fail closed).
 - Sadece çalışan tarayıcılara sorulur. Kapalı tarayıcı başlatılmaz.
 - AppleScript sadece pencerelerin **görünen sekme adresine** bakar. Adres `https://read.amazon.` ile başlamıyorsa hiçbir şey döndürmez. Başka sekmelerin adresi, başlığı veya içeriği tarayıcıdan çıkmaz. Sayfada JavaScript çalıştırılmaz.
 - `KindleURLPolicy`: `https` şart, alan adı listede tam eşleşmeli (`read.amazon.com`, `read.amazon.co.uk`, …). Alt alan adı, port, kullanıcı adı/şifre içeren adres reddedilir. `read.amazon.com.evil.com` reddedilir.

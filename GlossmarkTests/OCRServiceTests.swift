@@ -91,8 +91,12 @@ final class OCRServiceTests: XCTestCase {
             line("Gmail Inbox (3) | Bank login", 0.01),
             line("read.amazon.com/?asin=B0", 0.05),
             line("more and more money.", 0.2),
-        ])
-        XCTAssertEqual(kept.map(\.text), ["more and more money."])
+        ], chromeCropped: false)
+        XCTAssertEqual(kept?.map(\.text), ["more and more money."])
+        // Sınır bulunamadı: fail closed.
+        XCTAssertNil(OCRService.dropBrowserUI([line("Gmail Inbox", 0.01), line("text", 0.2)], chromeCropped: false))
+        // Kırpma yapıldıysa ve adres satırı yoksa metin kalır.
+        XCTAssertEqual(OCRService.dropBrowserUI([line("text", 0.2)], chromeCropped: true)?.count, 1)
     }
 }
 

@@ -21,6 +21,12 @@ final class SensitiveTextScannerTests: XCTestCase {
         XCTAssertFalse(SensitiveTextScanner.containsSensitive(text))
     }
 
+    /// Kart numarası daha uzun bir rakam dizisinin içinde de bulunmalı.
+    func testCardInsideLongerDigitRun() {
+        XCTAssertTrue(SensitiveTextScanner.containsSensitive("ref 9 4111 1111 1111 1111 7"))
+        XCTAssertTrue(SensitiveTextScanner.containsSensitive("00004111111111111111"))
+    }
+
     func testLuhn() {
         XCTAssertTrue(SensitiveTextScanner.luhn([4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]))
         XCTAssertFalse(SensitiveTextScanner.luhn([1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3]))
