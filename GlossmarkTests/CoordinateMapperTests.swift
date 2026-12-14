@@ -69,3 +69,14 @@ final class CoverageTests: XCTestCase {
     }
 }
 
+@MainActor
+final class CardSizeTests: XCTestCase {
+    /// Kart hiçbir zaman 0×0 ölçülmemeli (cevap gelince görünmez oluyordu).
+    func testCardMeasuresRealSize() {
+        let loading = CardContent(provisionalTitle: "Las Vegas", status: .loading)
+        let size = CardController.measure(CardView(content: loading, onClose: {}))
+        XCTAssertEqual(size.width, CardView.width, accuracy: 1)
+        XCTAssertGreaterThan(size.height, 60)
+    }
+}
+

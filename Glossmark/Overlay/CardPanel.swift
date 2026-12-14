@@ -11,6 +11,17 @@ final class CardController {
     nonisolated static let minimumGap: CGFloat = 240
 
     private let panel = CardPanel()
+    private var occlusionObserver: Any?
+
+    init() {
+        occlusionObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeOcclusionStateNotification, object: panel, queue: .main
+        ) { [panel] _ in
+            MainActor.assumeIsolated {
+                log.info("card occlusion visible=\(panel.occlusionState.contains(.visible)) onScreen=\(panel.isVisible) alpha=\(panel.alphaValue) frame=\(Int(panel.frame.minX)),\(Int(panel.frame.minY)),\(Int(panel.frame.width))x\(Int(panel.frame.height))")
+            }
+        }
+    }
     private var host: FirstMouseHostingView<CardView>?
     private var content: CardContent?
     private var monitors: [Any] = []
@@ -37,10 +48,13 @@ final class CardController {
             panel.contentView = h
             host = h
         }
-        let size = host!.fittingSize
+        // Boyutu pencereye bağlı olmayan ayrı bir görünümle ölç. Pencereye bağlı host `sizingOptions = []`
+        // olduğu için `fittingSize` 0×0 döner; kart görünmez olurdu.
+        let size = Self.measure(view)
         let target = Self.placement(size: size, windowFrame: windowFrame, textBlock: textBlock,
                                     anchor: anchor, screen: Self.screen(containing: windowFrame))
 
+        log.info("card show new=\(isNew) size=\(Int(size.width))x\(Int(size.height)) target=\(Int(target.minX)),\(Int(target.minY)) panelVisible=\(self.panel.isVisible) alpha=\(self.panel.alphaValue)")
         if isNew || !panel.isVisible {
             panel.setFrame(target.offsetBy(dx: 0, dy: -6), display: true)
             panel.alphaValue = 0
@@ -77,6 +91,12 @@ final class CardController {
             }
         })
         onClose?()
+    }
+
+    static func measure(_ view: CardView) -> CGSize {
+        let probe = NSHostingView(rootView: view)
+        let s = probe.fittingSize
+        return CGSize(width: max(s.width, CardView.width), height: max(s.height, 60))
     }
 
     // MARK: - Yerleşim (birim testli)

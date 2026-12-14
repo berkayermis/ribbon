@@ -17,6 +17,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         state.start()
         notch = NotchController(state: state) { [weak self] in self?.showOnboarding() }
         notch?.start()
+        #if DEBUG
+        // Sadece Debug derlemesi: sesi atlayıp soru sormak için (kartı otomatik test etmek).
+        // `object` soru metnidir. Release derlemesinde bu dinleyici yoktur.
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.berkayermis.glossmark.debug.ask"), object: nil, queue: .main
+        ) { [weak self] note in
+            let q = note.object as? String ?? ""
+            MainActor.assumeIsolated {
+                guard let self, !q.isEmpty else { return }
+                self.state.query.clear()
+                self.state.query.ask(q)
+            }
+        }
+        #endif
         pushToTalk = PushToTalkHotkey(
             isEnabled: { [weak self] in self?.state.isKindleFrontmost ?? false },
             onDown: { [weak self] in
