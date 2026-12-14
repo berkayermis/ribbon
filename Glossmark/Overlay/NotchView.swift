@@ -54,8 +54,7 @@ struct NotchView: View {
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.white.opacity(0.85))
                 } else {
-                    Image(systemName: "text.magnifyingglass")
-                        .font(.system(size: 11, weight: .semibold))
+                    Color.clear
                 }
             }
             .frame(width: earWidth)
@@ -64,16 +63,16 @@ struct NotchView: View {
                 if model.voiceMode == .listening {
                     BreathingDot(color: Color(red: 1, green: 0.42, blue: 0.38))
                 } else {
-                    Circle().fill(statusColor).frame(width: 6, height: 6)
+                    ReadingIndicator(status: readingStatus)
                 }
             }
             .frame(width: earWidth)
         }
     }
 
-    private var statusColor: Color {
-        if !state.permissions.allRequiredGranted || state.claudeHealth?.isOK == false { return .orange }
-        return state.kindle.isFound ? .green.opacity(0.85) : Color.white.opacity(0.3)
+    private var readingStatus: ReadingIndicator.Status {
+        if !state.permissions.allRequiredGranted || state.claudeHealth?.isOK == false { return .problem }
+        return state.kindle.isFound ? .reading : .idle
     }
 
     // MARK: Dinleme satırı
@@ -150,6 +149,29 @@ private struct MiniWaveform: View {
                         .frame(width: 2.5, height: 3 + 9 * amp * CGFloat(0.55 + 0.45 * wobble))
                 }
             }
+        }
+    }
+}
+
+/// Çentiğin sağındaki durum: kitap okunuyor mu? Kamera ışığına benzemesin diye nokta değil, kitap.
+private struct ReadingIndicator: View {
+    enum Status { case reading, idle, problem }
+    var status: Status
+
+    var body: some View {
+        switch status {
+        case .reading:
+            Image(systemName: "book")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(.white.opacity(0.7))
+        case .idle:
+            Image(systemName: "book.closed")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(.white.opacity(0.28))
+        case .problem:
+            Image(systemName: "exclamationmark.circle")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.orange.opacity(0.9))
         }
     }
 }
