@@ -9,6 +9,9 @@ final class AppState {
     let permissions = Permissions()
     let kindle = KindleWindowTracker()
     let pipeline: PagePipeline
+    let speech = SpeechService()
+    /// Son push-to-talk sorusu (M3'te QueryCoordinator'a gider).
+    private(set) var lastQuestion: String?
     @ObservationIgnored private(set) var overlay: OverlayController!
 
     /// M1 doğrulaması için. Normal okumada kapalı.
@@ -50,6 +53,34 @@ final class AppState {
         permissions.refresh()
         overlay.start()
         pipeline.start()
+    }
+
+    // MARK: - Push-to-talk (M2)
+
+    var canListen: Bool {
+        permissions.states[.microphone]?.isGranted == true
+            && permissions.states[.speechRecognition]?.isGranted == true
+    }
+
+    func pushToTalkDown() {
+        permissions.refresh()
+        lastQuestion = nil
+        guard canListen else {
+            speech.reset()
+            return
+        }
+        // Soru anındaki sayfa güncel olsun.
+        pipeline.requestFreshCapture()
+        let context = pipeline.page.map(ContextualStrings.from(page:)) ?? []
+        speech.start(contextualStrings: context)
+    }
+
+    func pushToTalkUp() async {
+        guard speech.isActive else { return }
+        let text = await speech.stop()
+        lastQuestion = text.isEmpty ? nil : text
+        // Transkript loglanmaz; sadece uzunluğu.
+        Self.log.info("question captured: \(text.count) chars")
     }
 
     func checkClaude() async {

@@ -6,7 +6,9 @@ import SwiftUI
 /// Glossmark'ın tek arayüzü budur. Dock ve menü çubuğu ikonu yoktur.
 @MainActor @Observable
 final class NotchModel {
+    enum VoiceMode: Equatable { case none, listening, result }
     var isExpanded = false
+    var voiceMode: VoiceMode = .none
     /// Çentiğin gerçek boyutu (nokta). Panel çizimi bunu kullanır.
     var notchSize = CGSize(width: 200, height: 32)
 }
@@ -16,6 +18,9 @@ final class NotchController {
     /// Çentiğin iki yanında, durum göstergesi için açılan kulak genişliği.
     static let earWidth: CGFloat = 26
     static let expandedSize = CGSize(width: 460, height: 170)
+    static let voiceSize = CGSize(width: 520, height: 64)
+    /// Sonuç transkripti bu süre görünür kalır (M4'te yerini kart alır).
+    static let resultDuration: Duration = .seconds(4)
 
     let model = NotchModel()
     private let state: AppState
@@ -76,7 +81,10 @@ final class NotchController {
     }
 
     private func frame(expanded: Bool, on screen: NSScreen) -> NSRect {
-        let size = expanded
+        let size = model.voiceMode != .none
+            ? CGSize(width: max(Self.voiceSize.width, model.notchSize.width + 2 * Self.earWidth),
+                     height: model.notchSize.height + Self.voiceSize.height)
+            : expanded
             ? CGSize(width: max(Self.expandedSize.width, model.notchSize.width + 2 * Self.earWidth),
                      height: model.notchSize.height + Self.expandedSize.height)
             : CGSize(width: model.notchSize.width + 2 * Self.earWidth, height: model.notchSize.height)
@@ -85,7 +93,35 @@ final class NotchController {
                       width: size.width, height: size.height)
     }
 
+    /// Push-to-talk göstergesi: dinlerken ve sonuçta çentik genişler.
+    func setVoiceMode(_ mode: NotchModel.VoiceMode) {
+        voiceTask?.cancel()
+        collapseTask?.cancel()
+        guard let panel, let screen = Self.notchScreen() else { return }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            model.voiceMode = mode
+            model.isExpanded = false
+        }
+        let target = frame(expanded: false, on: screen)
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.2
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            panel.animator().setFrame(target, display: true)
+        }
+        if mode == .result {
+            voiceTask = Task { [weak self] in
+                try? await Task.sleep(for: Self.resultDuration)
+                guard !Task.isCancelled else { return }
+                self?.setVoiceMode(.none)
+            }
+        }
+    }
+
+    private var voiceTask: Task<Void, Never>?
+
     private func hoverChanged(_ inside: Bool) {
+        // Dinleme sırasında fare paneli değiştirmesin.
+        guard model.voiceMode == .none else { return }
         collapseTask?.cancel()
         if inside {
             setExpanded(true)

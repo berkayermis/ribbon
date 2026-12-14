@@ -9,12 +9,18 @@ settings:
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     SWIFT_STRICT_CONCURRENCY: complete
+packages:
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    exactVersion: 3.1.0
 targets:
   Glossmark:
     type: application
     platform: macOS
     sources:
       - path: Glossmark
+    dependencies:
+      - package: KeyboardShortcuts
     info:
       path: Glossmark/Info.plist
       properties:

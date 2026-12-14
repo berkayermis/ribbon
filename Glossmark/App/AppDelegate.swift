@@ -16,6 +16,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         state.start()
         notch = NotchController(state: state) { [weak self] in self?.showOnboarding() }
         notch?.start()
+        PushToTalkHotkey.install(
+            onDown: { [weak self] in
+                guard let self else { return }
+                self.state.pushToTalkDown()
+                self.notch?.setVoiceMode(.listening)
+            },
+            onUp: { [weak self] in
+                guard let self else { return }
+                Task {
+                    await self.state.pushToTalkUp()
+                    self.notch?.setVoiceMode(self.state.lastQuestion == nil ? .none : .result)
+                }
+            })
         state.permissions.refresh()
         if !state.permissions.allRequiredGranted {
             showOnboarding()

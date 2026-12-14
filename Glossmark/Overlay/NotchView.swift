@@ -16,7 +16,10 @@ struct NotchView: View {
             VStack(spacing: 0) {
                 collapsedBar
                     .frame(height: model.notchSize.height)
-                if model.isExpanded {
+                if model.voiceMode != .none {
+                    voiceContent
+                        .transition(.opacity)
+                } else if model.isExpanded {
                     expandedContent
                         .transition(.opacity)
                 }
@@ -45,6 +48,49 @@ struct NotchView: View {
     private var statusColor: Color {
         if !state.permissions.allRequiredGranted || state.claudeHealth?.isOK == false { return .orange }
         return state.kindle.isFound ? .green : Color.white.opacity(0.35)
+    }
+
+    // MARK: Dinleme (M2)
+
+    private var voiceContent: some View {
+        HStack(spacing: 12) {
+            Image(systemName: voiceIcon)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(voiceColor)
+                .symbolEffect(.pulse, isActive: model.voiceMode == .listening)
+                .frame(width: 22)
+            Text(voiceText)
+                .font(.system(size: 14, weight: model.voiceMode == .result ? .semibold : .regular))
+                .foregroundStyle(state.speech.transcript.isEmpty && model.voiceMode == .listening
+                                 ? Color.white.opacity(0.55) : .white)
+                .lineLimit(2)
+                .truncationMode(.head)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 10)
+        .frame(maxHeight: .infinity)
+    }
+
+    private var voiceIcon: String {
+        if case .error = state.speech.state { return "exclamationmark.triangle.fill" }
+        if !state.canListen { return "mic.slash.fill" }
+        return model.voiceMode == .result ? "questionmark.bubble.fill" : "mic.fill"
+    }
+
+    private var voiceColor: Color {
+        if case .error = state.speech.state { return .orange }
+        if !state.canListen { return .orange }
+        return model.voiceMode == .result ? .white : .red
+    }
+
+    private var voiceText: String {
+        if !state.canListen { return "Mikrofon ve konuşma tanıma izni gerekli (Kurulum)" }
+        if case .error(let message) = state.speech.state { return message }
+        switch model.voiceMode {
+        case .result: return state.lastQuestion ?? ""
+        default: return state.speech.transcript.isEmpty ? "Dinliyorum…" : state.speech.transcript
+        }
     }
 
     // MARK: Açık
