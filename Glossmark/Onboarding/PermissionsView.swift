@@ -39,6 +39,19 @@ struct PermissionsView: View {
 
             Divider()
 
+            if let hint = state.kindle.automationHint {
+                HStack {
+                    Image(systemName: "globe").foregroundStyle(.orange)
+                    Text(hint + ". Glossmark sadece sekme adresine bakar.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Sistem Ayarları'nı aç") {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
+                    }.buttonStyle(.link)
+                }
+                .font(.callout)
+            }
+
             HStack {
                 Label(state.kindle.menuTitle, systemImage: state.kindle.isFound ? "book.fill" : "book")
                     .foregroundStyle(state.kindle.isFound ? .primary : .secondary)

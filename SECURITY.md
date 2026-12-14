@@ -11,6 +11,13 @@ Varsayılan karar **reddet**. Glossmark sadece Kindle sayfasını görür. Başk
 - Reddedilenler listesi (adı "Kindle" olsa bile): Passwords, Keychain Access, System Settings, 1Password (7 ve 8), Bitwarden, Dashlane, LastPass, KeePassXC, KeePassium, Enpass, Proton Pass, NordPass, RoboForm, Keeper.
 - Ekran görüntüleri diske yazılmaz ve hiçbir yere gönderilmez.
 
+### Kindle web (tarayıcı)
+- Desteklenen tarayıcılar: Safari, Chrome, Brave, Edge, Arc. Firefox desteklenmez.
+- Sadece çalışan tarayıcılara sorulur. Kapalı tarayıcı başlatılmaz.
+- AppleScript sadece pencerelerin **görünen sekme adresine** bakar. Adres `https://read.amazon.` ile başlamıyorsa hiçbir şey döndürmez. Başka sekmelerin adresi, başlığı veya içeriği tarayıcıdan çıkmaz. Sayfada JavaScript çalıştırılmaz.
+- `KindleURLPolicy`: `https` şart, alan adı listede tam eşleşmeli (`read.amazon.com`, `read.amazon.co.uk`, …). Alt alan adı, port, kullanıcı adı/şifre içeren adres reddedilir. `read.amazon.com.evil.com` reddedilir.
+- **M1 kuralı:** Web penceresinde her yakalamadan önce ve sonra sekme adresi yeniden denetlenir. Kullanıcı arada sekme değiştirdiyse görüntü atılır, OCR çalışmaz.
+
 ## 2. Claude çağrıları (`Claude/ClaudeCLI.swift`)
 - Claude'a sadece OCR ile okunan sayfa metni gider.
 - `claude` süreci boş bir dizinde çalışır: `~/Library/Application Support/Glossmark/claude-cwd`.

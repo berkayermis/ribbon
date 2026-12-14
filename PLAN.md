@@ -22,12 +22,12 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 
 ### v1 kapsamı
 - Sadece macOS. Native Swift.
-- Sadece Kindle for Mac.
+- Kindle for Mac **ve** tarayıcıdaki Kindle web okuyucusu (`read.amazon.*`). Web desteği 2026-12-14'te kullanıcı kararıyla eklendi. Desteklenen tarayıcılar: Safari, Chrome, Brave, Edge, Arc. Firefox desteklenmez (AppleScript ile sekme adresi vermez).
 - Ses girişi var, **ses çıkışı yok**. Cevaplar sadece yazı olarak gösterilir.
 - Dinleme modu: **push-to-talk** (tuşa basılı tut, konuş, bırak).
 
 ### v1 dışında
-- Sesli cevap (TTS), Windows, başka okuyucu uygulamaları (Books, PDF), web araması, çok kullanıcılı dağıtım.
+- Sesli cevap (TTS), Windows, başka okuyucu uygulamaları (Books, PDF), Firefox, web araması, çok kullanıcılı dağıtım.
 
 ---
 
@@ -78,6 +78,8 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 - Kindle'ı `owningApplication.applicationName` içinde "Kindle" arayarak bul. Bundle id'yi ilk çalıştırmada logla ve ayarlara kaydet. Bundle id'yi koda sabit yazma, sürüme göre değişebilir.
 - Pencere frame'ini her yakalamada güncelle. Pencere taşınırsa veya boyutu değişirse overlay de taşınır.
 - Kindle öne gelmediyse veya simge durumundaysa overlay'i gizle (`NSWorkspace.didActivateApplicationNotification`).
+- Kindle for Mac yoksa `WebKindleLocator` çalışan tarayıcılara AppleScript ile sorar. Filtre AppleScript içinde çalışır: sadece görünen sekmesi `https://read.amazon.` ile başlayan pencerelerin adresi ve sınırları döner. Swift tarafında `KindleURLPolicy` alan adını tam eşleşmeyle bir kez daha denetler. Pencere, sınırlar ile `SCWindow` eşleştirilerek bulunur. Bu yol Otomasyon iznini (tarayıcı başına) gerektirir.
+- Web penceresinde **her yakalamadan önce ve sonra** sekme adresi yeniden denetlenir. Adres değiştiyse görüntü atılır, OCR çalışmaz, overlay gizlenir.
 
 **`PageCapture`**
 - `SCContentFilter(desktopIndependentWindow: kindleWindow)` + `SCStreamConfiguration` (genişlik/yükseklik = frame × backingScaleFactor).
@@ -248,6 +250,7 @@ or an annotation request. Answer ONLY with JSON matching the schema.
 | Microphone | Push-to-talk | `NSMicrophoneUsageDescription` |
 | Speech Recognition | Ses → metin | `NSSpeechRecognitionUsageDescription` |
 | Accessibility (isteğe bağlı) | Sadece hover ile kart açma | Onboarding'de "isteğe bağlı" olarak sor |
+| Automation (Kindle web için) | Tarayıcının görünen sekme adresini okumak | İlk AppleScript çağrısı sistem diyaloğunu açar. `NSAppleEventsUsageDescription` |
 
 - Onboarding ekranı her izni sırayla istemeli, durumu göstermeli ve "Sistem Ayarları'nı aç" butonu sunmalı.
 - `claude` CLI kontrolü de onboarding'de olsun: bulundu mu, giriş yapılmış mı? Test için kısa bir istek gönder.
@@ -285,7 +288,7 @@ Glossmark/
 ## 9. Aşamalar (her aşama kendi başına çalışır durumda bitmeli)
 
 **M0 — İskelet.** Menu bar uygulaması, onboarding, üç izin, `claude` CLI kontrolü.
-*Bitti sayılır:* İzinler verilir ve menüde "Kindle bulundu / bulunamadı" yazar.
+*Bitti sayılır:* İzinler verilir ve menüde "Kindle bulundu / bulunamadı" yazar. Kindle web açıkken "Kindle web bulundu (tarayıcı)" yazar.
 
 **M1 — Görme. (En kritik aşama)** Kindle yakalama, OCR ve debug overlay. Debug overlay, sayfadaki **her kelimenin etrafına** ince bir kutu çizer.
 *Bitti sayılır:* Kutular, kelimelerin tam üstüne oturur. Pencere taşınınca, tam ekranda, Retina ekranda ve harici monitörde de oturur. Sayfa çevrilince 1 sn içinde yeni kutular gelir.

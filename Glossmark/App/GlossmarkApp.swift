@@ -18,6 +18,12 @@ private struct MenuContent: View {
 
     var body: some View {
         Text(state.kindle.menuTitle)
+        if let hint = state.kindle.automationHint {
+            Text(hint)
+            Button("Otomasyon iznini aç…") {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
+            }
+        }
         Text(state.claudeMenuTitle)
         if !state.permissions.allRequiredGranted {
             Text("Eksik izin var")
