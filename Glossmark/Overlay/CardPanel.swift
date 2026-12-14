@@ -24,6 +24,12 @@ final class CardController {
     private var content: CardContent?
     private var monitors: [Any] = []
     private var escTimer: Timer?
+    private var lensTimer: Timer?
+    private let lensMask = CALayer()
+    private let lensShape = CAShapeLayer()
+    private var lensPoint: CGPoint?
+    /// Kartın üstünde fareyle gezinirken arkadaki sayfayı gösteren şeffaf dairenin yarıçapı.
+    nonisolated static let lensRadius: CGFloat = 78
     var onClose: (() -> Void)?
 
     var isVisible: Bool { content != nil }
@@ -43,8 +49,10 @@ final class CardController {
         } else {
             let h = FirstMouseHostingView(rootView: view)
             h.sizingOptions = []
+            h.wantsLayer = true
             panel.contentView = h
             host = h
+            setUpLens(on: h)
         }
         // Boyutu pencereye bağlı olmayan ayrı bir görünümle ölç. Pencereye bağlı host `sizingOptions = []`
         // olduğu için `fittingSize` 0×0 döner; kart görünmez olurdu.
@@ -65,6 +73,7 @@ final class CardController {
                 panel.animator().setFrame(target, display: true)
             }
             installDismissMonitors()
+            startLens()
         } else {
             NSAnimationContext.runAnimationGroup { ctx in
                 ctx.duration = 0.2
@@ -79,6 +88,7 @@ final class CardController {
         log.info("card closed: \(reason, privacy: .public)")
         content = nil
         removeDismissMonitors()
+        stopLens()
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.15
             panel.animator().alphaValue = 0
@@ -120,6 +130,74 @@ final class CardController {
             a.frame.intersection(frame).width * a.frame.intersection(frame).height
                 < b.frame.intersection(frame).width * b.frame.intersection(frame).height
         }
+    }
+
+    // MARK: - Mercek: kartın arkasını gösteren daire
+
+    /// Kartın katmanına maske: dolu dikdörtgen, farenin olduğu yerde yumuşak kenarlı bir delik.
+    /// Maske AppKit katmanında; böylece harita da dahil her şey delinir.
+    private func setUpLens(on view: NSView) {
+        lensShape.fillColor = NSColor.black.cgColor
+        lensShape.fillRule = .evenOdd
+        // Gölge maskenin alfasına katılır: deliğin kenarı yumuşar.
+        lensShape.shadowColor = NSColor.black.cgColor
+        lensShape.shadowOpacity = 1
+        lensShape.shadowRadius = 14
+        lensShape.shadowOffset = .zero
+        lensMask.addSublayer(lensShape)
+        view.layer?.mask = lensMask
+        updateLens(nil, animated: false)
+    }
+
+    private func startLens() {
+        guard lensTimer == nil else { return }
+        lensTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.trackLens() }
+        }
+    }
+
+    private func stopLens() {
+        lensTimer?.invalidate()
+        lensTimer = nil
+        updateLens(nil, animated: false)
+    }
+
+    private func trackLens() {
+        guard let host, panel.isVisible else { return }
+        let mouse = NSEvent.mouseLocation
+        var point: CGPoint?
+        if panel.frame.contains(mouse) {
+            let p = host.convert(panel.convertPoint(fromScreen: mouse), from: nil)
+            point = Self.isNearCloseButton(p, flipped: host.isFlipped, height: host.bounds.height) ? nil : p
+        }
+        if point != lensPoint { updateLens(point, animated: (point == nil) != (lensPoint == nil)) }
+    }
+
+    /// × düğmesinin çevresinde mercek kapanır; yoksa düğme görünmez olurdu.
+    nonisolated static func isNearCloseButton(_ p: CGPoint, flipped: Bool, height: CGFloat) -> Bool {
+        let top = flipped ? p.y : height - p.y
+        let center = CGPoint(x: CardView.shadowInset + CardView.width - 18 - 10,
+                             y: CardView.stubHeight + 14 + 10)
+        return hypot(p.x - center.x, top - center.y) < 32
+    }
+
+    private func updateLens(_ point: CGPoint?, animated: Bool) {
+        lensPoint = point
+        guard let bounds = host?.bounds else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(!animated)
+        CATransaction.setAnimationDuration(0.18)
+        lensMask.frame = bounds
+        lensShape.frame = bounds
+        let path = CGMutablePath()
+        // Gölgenin dış kenarda maskeyi inceltmemesi için dikdörtgen biraz taşar.
+        path.addRect(bounds.insetBy(dx: -40, dy: -40))
+        if let point {
+            let r = Self.lensRadius
+            path.addEllipse(in: CGRect(x: point.x - r, y: point.y - r, width: 2 * r, height: 2 * r))
+        }
+        lensShape.path = path
+        CATransaction.commit()
     }
 
     // MARK: - Kapatma: Esc

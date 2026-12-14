@@ -80,3 +80,14 @@ final class CardSizeTests: XCTestCase {
     }
 }
 
+
+final class LensTests: XCTestCase {
+    func testLensClosesNearCloseButton() {
+        let x = CardView.shadowInset + CardView.width - 28
+        let y = CardView.stubHeight + 24
+        XCTAssertTrue(CardController.isNearCloseButton(CGPoint(x: x, y: y), flipped: true, height: 400))
+        XCTAssertFalse(CardController.isNearCloseButton(CGPoint(x: 120, y: 200), flipped: true, height: 400))
+        // Ters çevrilmemiş görünümde aynı nokta alttan ölçülür.
+        XCTAssertTrue(CardController.isNearCloseButton(CGPoint(x: x, y: 400 - y), flipped: false, height: 400))
+    }
+}
