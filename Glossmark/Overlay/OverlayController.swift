@@ -17,6 +17,7 @@ final class OverlayController {
     private var lastPageHash: String?
     private var shownCard: CardContent?
     private var shownWindowFrame: NSRect?
+    private var shownAnchor: NSRect?
     private var activationObserver: NSObjectProtocol?
 
     init(pipeline: PagePipeline, query: QueryCoordinator) {
@@ -60,8 +61,10 @@ final class OverlayController {
     }
 
     func refresh() {
+        if let page = pipeline.page { query.syncHighlight(to: page) }
         let highlightRects: [CGRect] = {
-            guard let page = pipeline.page, let h = query.highlight, h.pageHash == page.hash else { return [] }
+            guard let page = pipeline.page, let h = query.highlight, h.pageHash == page.hash,
+                  h.layoutID == page.layoutID, h.isVisible else { return [] }
             return LocalMatcher.lineRects(for: h.match, in: page)
         }()
         pipeline.isAttentive = !highlightRects.isEmpty || query.card != nil
@@ -90,13 +93,16 @@ final class OverlayController {
             return
         }
         let windowFrame = mapper.appKitWindowFrame
-        guard content != shownCard || windowFrame != shownWindowFrame || !card.isVisible else { return }
+        let anchorRect = highlightRects.first.map { mapper.appKitRect($0) }
+        guard content != shownCard || windowFrame != shownWindowFrame || anchorRect != shownAnchor
+                || !card.isVisible else { return }
         shownCard = content
         shownWindowFrame = windowFrame
+        shownAnchor = anchorRect
         let textBlock = page.textBlockBox == .zero ? windowFrame.insetBy(dx: windowFrame.width * 0.15, dy: 40)
             : mapper.appKitRect(page.textBlockBox)
         card.show(content, windowFrame: windowFrame, textBlock: textBlock,
-                  anchor: highlightRects.first.map { mapper.appKitRect($0) })
+                  anchor: anchorRect)
     }
 
     private func hideCard() {

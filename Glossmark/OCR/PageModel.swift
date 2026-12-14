@@ -37,6 +37,8 @@ struct PageModel: Sendable, Equatable {
     var imageSize: CGSize
     /// Metinde şifre, anahtar vb. görünüyorsa `true`. Böyle bir sayfa Claude'a gönderilmez (M4).
     var containsSecrets: Bool
+    /// Her OCR sonucu için yeni. Kelime indeksleri bu düzene aittir; değişince vurgu yeniden bulunur.
+    var layoutID = UUID()
 
     var bodyLines: [Line] { lines.filter { $0.role == .body } }
 
@@ -153,34 +155,24 @@ enum TextNormalizer {
 // MARK: - Sayfa kimliği
 
 extension PageModel {
-    /// İki OCR sonucu aynı sayfa mı? OCR aynı sayfayı her seferinde bir iki kelime farklı okuyabilir;
-    /// Kindle da fare hareketinde araç çubuğu açar. Bu yüzden birebir hash yerine benzerlik kullanılır.
+    /// İki OCR sonucu aynı sayfanın metni mi? Konuma bakılmaz, sadece içeriğe bakılır.
     ///
-    /// Kural: eski ana metin satırlarının en az %80'i, yeni sayfada aynı yükseklikte (±%1)
-    /// neredeyse aynı metinle (≥ %85 benzer) bulunmalı. Sayfa çevirme veya metnin yeniden akması
-    /// (pencere boyutu, yazı boyutu) bunu bozar; o durumda yeni sayfadır.
+    /// OCR aynı sayfayı her seferinde bir iki kelime farklı okur. Kindle fare hareketinde araç
+    /// çubuğunu açar ve metni kaydırır; pencere boyutu değişince metin yeniden akar. Bunların hiçbiri
+    /// sayfayı değiştirmez. Kural: ardışık kelime çiftlerinin (bigram) en az %60'ı ortak olmalı
+    /// (iki yönden büyüğü). Ardışık iki sayfa neredeyse hiç bigram paylaşmaz.
     func isSamePage(as other: PageModel) -> Bool {
-        let a = bodyLines, b = other.bodyLines
-        guard !a.isEmpty, !b.isEmpty else { return a.isEmpty && b.isEmpty && containsSecrets == other.containsSecrets }
         guard containsSecrets == other.containsSecrets else { return false }
-        var matched = 0
-        for line in a {
-            let t = TextNormalizer.normalize(line.text)
-            if b.contains(where: { abs($0.box.midY - line.box.midY) < 0.01
-                && Self.similarity(t, TextNormalizer.normalize($0.text)) >= 0.85 }) {
-                matched += 1
-            }
-        }
-        return Double(matched) / Double(a.count) >= 0.8
+        let a = Self.bigrams(self), b = Self.bigrams(other)
+        guard !a.isEmpty, !b.isEmpty else { return a.isEmpty && b.isEmpty }
+        let common = Double(a.intersection(b).count)
+        return max(common / Double(a.count), common / Double(b.count)) >= 0.6
     }
 
-    /// 0–1 arası metin benzerliği (Levenshtein'a dayalı).
-    static func similarity(_ x: String, _ y: String) -> Double {
-        if x == y { return 1 }
-        let n = max(x.count, y.count)
-        guard n > 0 else { return 1 }
-        let limit = Int(Double(n) * 0.15) + 1
-        let d = LocalMatcher.levenshtein(x, y, limit: limit)
-        return d > limit ? 0 : 1 - Double(d) / Double(n)
+    static func bigrams(_ page: PageModel) -> Set<String> {
+        let tokens = TextNormalizer.normalize(page.bodyLines.map(\.text).joined(separator: " "))
+            .split(separator: " ")
+        guard tokens.count > 1 else { return Set(tokens.map(String.init)) }
+        return Set((0..<(tokens.count - 1)).map { "\(tokens[$0]) \(tokens[$0 + 1])" })
     }
 }

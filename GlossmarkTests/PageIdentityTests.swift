@@ -21,11 +21,19 @@ final class PageIdentityTests: XCTestCase {
         XCTAssertTrue(page.isSamePage(as: partial))
     }
 
-    /// Satırlar kaydıysa (metin yeniden aktı) yeni sayfa.
-    func testReflowIsNewPage() {
+    /// Kindle araç çubuğu metni kaydırdıysa yine aynı sayfa.
+    func testShiftedLinesAreSamePage() {
         var shifted = page
         for k in shifted.lines.indices { shifted.lines[k].box.origin.y += 0.03 }
-        XCTAssertFalse(page.isSamePage(as: shifted))
+        XCTAssertTrue(page.isSamePage(as: shifted))
+    }
+
+    /// Araç çubuğu metni eklendiyse yine aynı sayfa.
+    func testToolbarTextIsSamePage() {
+        var withToolbar = page
+        withToolbar.lines.append(Line(index: 99, text: "Library Aa Search Notes Go to Page 6 Location 120 of 9400",
+                                      box: CGRect(x: 0.1, y: 0.9, width: 0.8, height: 0.03), wordRange: 0..<0, role: .body))
+        XCTAssertTrue(page.isSamePage(as: withToolbar))
     }
 
     /// Farklı metin yeni sayfa.

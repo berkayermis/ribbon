@@ -12,6 +12,23 @@ final class QueryCoordinator {
         var match: LocalMatcher.Match
         /// Hangi sayfaya ait. Sayfa değişince silinir.
         var pageHash: String
+        /// `match.wordIndices` hangi OCR düzenine ait.
+        var layoutID: UUID
+        /// Yeni düzende bulunamadıysa (araç çubuğu üstünü örttü) geçici olarak gizli.
+        var isVisible = true
+    }
+
+    /// Aynı sayfa yeniden okunduysa vurguyu yeni kelime indekslerine taşır. Sessizdir (onChange çağırmaz).
+    func syncHighlight(to page: PageModel) {
+        guard var h = highlight, h.pageHash == page.hash, h.layoutID != page.layoutID else { return }
+        if let m = LocalMatcher.match(phrase: h.match.text, in: page) {
+            h.match = m
+            h.isVisible = true
+        } else {
+            h.isVisible = false
+        }
+        h.layoutID = page.layoutID
+        highlight = h
     }
 
     private(set) var highlight: Highlight?
@@ -54,7 +71,7 @@ final class QueryCoordinator {
         localIsExact = match.map {
             TextNormalizer.normalize($0.text).contains(TextNormalizer.normalize(phrase))
         } ?? false
-        highlight = match.map { Highlight(match: $0, pageHash: page.hash) }
+        highlight = match.map { Highlight(match: $0, pageHash: page.hash, layoutID: page.layoutID) }
         showCard(title: match?.text ?? phrase, status: .loading, pageHash: page.hash)
 
         // (b) Claude.
@@ -76,7 +93,7 @@ final class QueryCoordinator {
             log.info("answer in \(self.lastAnswerDuration!.description, privacy: .public)")
             switch result {
             case .success(let gloss):
-                self.applyAnchor(gloss, page: page)
+                self.applyAnchor(gloss, page: self.pipeline.page ?? page)
                 self.card?.status = .loaded(gloss)
             case .failure(let error):
                 self.card?.status = .failed(error.userMessage)
@@ -88,7 +105,7 @@ final class QueryCoordinator {
     /// Claude'un anchor'ı yerel eşleşmeden farklıysa Claude'unkini kullan (PLAN §4b).
     private func applyAnchor(_ gloss: Gloss, page: PageModel) {
         let resolved = Self.resolveAnchor(local: highlight?.match, localIsExact: localIsExact, gloss: gloss, page: page)
-        highlight = resolved.map { Highlight(match: $0, pageHash: page.hash) }
+        highlight = resolved.map { Highlight(match: $0, pageHash: page.hash, layoutID: page.layoutID) }
     }
 
     /// Son vurgu kararı (birim testli).

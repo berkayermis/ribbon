@@ -85,8 +85,6 @@ final class PagePipeline {
         }
 
         let frameChanged = window?.frame != kw.frame
-        // Boyut değişirse metin yeniden akar; sadece taşınma normalize kutuları değiştirmez.
-        let sizeChanged = window.map { $0.frame.size != kw.frame.size } ?? true
         window = kw
 
         let thumb = ImageDiff.thumbnail(image)
@@ -106,9 +104,14 @@ final class PagePipeline {
         lastOCRDuration = ContinuousClock.now - start
 
         guard let result else { return true }
-        if let current = page, !sizeChanged, current.isSamePage(as: result) {
-            // Aynı sayfa (OCR gürültüsü, araç çubuğu): eski modeli tut. Hash, kelime indeksleri ve
-            // vurgu kararlı kalır; kart kapanmaz.
+        if let current = page, current.isSamePage(as: result) {
+            // Aynı sayfa (OCR gürültüsü, araç çubuğu, metnin kayması): yeni kutuları al ama sayfa
+            // kimliğini (hash) koru. Kart kapanmaz; vurgu yeni düzende yeniden bulunur.
+            var adopted = result
+            adopted.hash = current.hash
+            adopted.title = result.title ?? current.title
+            adopted.pageNumber = result.pageNumber ?? current.pageNumber
+            page = adopted
             onUpdate?()
             return true
         }
