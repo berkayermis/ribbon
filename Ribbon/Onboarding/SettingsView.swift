@@ -110,8 +110,9 @@ struct TalkKeyField: View {
 struct SettingsView: View {
     @Bindable var state: AppState
     @State private var recorder = TalkKeyRecorder()
+    @State private var showInRecordings = Settings.showInRecordings
 
-    static let size = CGSize(width: 440, height: 300)
+    static let size = CGSize(width: 440, height: 400)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -121,6 +122,17 @@ struct SettingsView: View {
 
             section(L("TALK KEY")) {
                 TalkKeyField(recorder: recorder)
+            }
+            .padding(.bottom, 22)
+
+            section(L("SCREEN RECORDING")) {
+                Toggle(L("Show Ribbon in screen recordings"), isOn: $showInRecordings)
+                    .toggleStyle(.switch)
+                    .onChange(of: showInRecordings) { _, on in Settings.showInRecordings = on }
+                Text(L("Turn on to film a demo with Loom or QuickTime. Others who see your screen will then see the cards too."))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.bottom, 22)
 

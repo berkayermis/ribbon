@@ -155,7 +155,7 @@ final class CardPanel: NSPanel {
         isOpaque = false
         hasShadow = false
         hidesOnDeactivate = false
-        sharingType = .none
+        followRecordingSetting()
     }
 
     override var canBecomeKey: Bool { false }

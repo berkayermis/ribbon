@@ -78,6 +78,10 @@ Hover the notch, click the yellow ribbon and choose **Settings…**. Click **Cha
 
 Keys Kindle needs (Space, arrows, Return, Esc, Tab, Delete) cannot be chosen.
 
+## Record a demo
+
+Ribbon's notch, card and highlight are hidden from screen recordings by default. To film them with Loom or QuickTime, open **Settings…** and turn on **Show Ribbon in screen recordings**. Turn it off again when you are done.
+
 ## Privacy and security
 
 - Ribbon captures only the Kindle for Mac window. Other apps are never in the image, even when they sit on top of Kindle.

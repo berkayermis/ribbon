@@ -54,3 +54,6 @@ Soru bir yer hakkındaysa Ribbon Apple Haritalar'a (`MKLocalSearch`) sadece Clau
 
 ### Kart numarası kuralı (2026-12-15)
 Rakam dizilerinde 13–19 haneli her pencere Luhn ile denenir (şüphede engelle). Kart ağına bakılmaz, yani bilinmeyen ağlar da yakalanır. Sadece iki muafiyet var: pencerenin en az (uzunluk − 3) hanesi 4 haneli yıl gruplarından geliyorsa (grafik ekseni: "$0 2000 2005 2010 2015") ve 978/979 ile başlayan 13 haneli pencere (ISBN-13). Sebep: kitaptaki bir grafiğin yıl ekseni gizli bilgi sanılıyordu. Önce denenen "kart başlangıcı (IIN) iste" kuralı otomatik güvenlik incelemesinde reddedildi, çünkü Maestro, Mir, UATP ve Troy kartlarını kaçırıyordu.
+
+### Ekran kayıtlarında görünürlük (2026-12-15)
+Ribbon panelleri varsayılan olarak `sharingType = .none` ile başka uygulamaların ekran kayıtlarından ve ekran paylaşımından gizlidir. Kullanıcı Ayarlar'dan "Show Ribbon in screen recordings" seçeneğini açarsa `.readOnly` olur (tanıtım videosu için). Ribbon'ın kendi Kindle yakalaması bu ayardan etkilenmez: `SCContentFilter(desktopIndependentWindow:)` yalnızca Kindle penceresini alır.

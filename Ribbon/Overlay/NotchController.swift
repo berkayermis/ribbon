@@ -227,7 +227,7 @@ final class NotchPanel: NSPanel {
         hasShadow = false
         isMovable = false
         hidesOnDeactivate = false
-        sharingType = .none
+        followRecordingSetting()
     }
 
     override var canBecomeKey: Bool { false }

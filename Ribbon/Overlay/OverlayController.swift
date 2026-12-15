@@ -172,7 +172,7 @@ final class OverlayPanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         hidesOnDeactivate = false
         // Overlay hiçbir ekran yakalamasına girmesin (Ribbon'ın kendi yakalaması dahil).
-        sharingType = .none
+        followRecordingSetting()
     }
 
     override var canBecomeKey: Bool { false }

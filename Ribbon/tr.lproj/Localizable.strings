@@ -96,3 +96,6 @@
 "Use Shift" = "Shift'e dön";
 "That key turns pages in Kindle. Pick another one." = "Bu tuş Kindle'da sayfa çeviriyor. Başka bir tuş seç.";
 "Hold it alone in Kindle to ask. Space, arrows, Esc and Return are taken by Kindle." = "Soru sormak için Kindle'da tek başına basılı tut. Boşluk, ok tuşları, Esc ve Return Kindle'ın.";
+"SCREEN RECORDING" = "EKRAN KAYDI";
+"Show Ribbon in screen recordings" = "Ribbon ekran kayıtlarında görünsün";
+"Turn on to film a demo with Loom or QuickTime. Others who see your screen will then see the cards too." = "Loom veya QuickTime ile tanıtım videosu çekmek için aç. Ekranını gören başkaları da kartları görür.";
