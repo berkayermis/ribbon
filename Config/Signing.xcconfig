@@ -1,0 +1,9 @@
+// Varsayılan: ad-hoc imza ("-"). Herkes sertifikasız derleyebilir.
+// Kendi sertifikanla imzalamak için (izinler her derlemede sıfırlanmasın diye)
+// Config/Local.xcconfig dosyası oluştur ve içine şunu yaz:
+//   CODE_SIGN_IDENTITY = <sertifikanın SHA-1 değeri veya adı>
+// Local.xcconfig git'e girmez.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+#include? "Local.xcconfig"

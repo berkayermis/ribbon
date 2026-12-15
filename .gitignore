@@ -4,3 +4,4 @@ DerivedData/
 *.xcuserstate
 xcuserdata/
 Ribbon.xcodeproj/
+Config/Local.xcconfig
