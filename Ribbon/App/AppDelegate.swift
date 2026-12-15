@@ -63,6 +63,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Ribbon açıkken uygulamaya yeniden tıklanınca (Finder, Spotlight, Launchpad) Ayarlar açılır.
+    /// Çentiksiz ekranlarda ayraç menüsü olmadığı için Ayarlar'a ve Çık'a giden yol budur.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showSettings()
+        return false
+    }
+
     func showOnboarding() {
         if onboardingWindow == nil {
             let view = PermissionsView(state: state) { [weak self] in self?.onboardingWindow?.close() }
@@ -84,7 +91,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showSettings() {
         if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(state: state)))
+            let view = SettingsView(state: state, onSetup: { [weak self] in
+                self?.settingsWindow?.close()
+                self?.showOnboarding()
+            })
+            let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.title = L("Settings")
             window.styleMask = [.titled, .closable, .fullSizeContentView]
             window.titlebarAppearsTransparent = true

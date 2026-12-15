@@ -24,7 +24,7 @@ targets:
       properties:
         CFBundleDisplayName: Ribbon
         CFBundleDevelopmentRegion: en
-        CFBundleShortVersionString: "0.1.1"
+        CFBundleShortVersionString: "0.1.2"
         CFBundleVersion: "1"
         LSUIElement: true
         LSMinimumSystemVersion: "14.0"

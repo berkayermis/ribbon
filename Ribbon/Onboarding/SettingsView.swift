@@ -109,10 +109,11 @@ struct TalkKeyField: View {
 /// Ayarlar penceresi: bas-konuş tuşu ve cevap kaynağı.
 struct SettingsView: View {
     @Bindable var state: AppState
+    var onSetup: () -> Void = {}
     @State private var recorder = TalkKeyRecorder()
     @State private var showInRecordings = Settings.showInRecordings
 
-    static let size = CGSize(width: 440, height: 400)
+    static let size = CGSize(width: 440, height: 450)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -150,6 +151,11 @@ struct SettingsView: View {
                 }
             }
             Spacer(minLength: 0)
+            HStack {
+                Button(L("Setup…"), action: onSetup)
+                Spacer()
+                Button(L("Quit Ribbon")) { NSApp.terminate(nil) }
+            }
         }
         .padding(.horizontal, 32)
         .padding(.top, 40)

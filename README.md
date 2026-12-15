@@ -74,7 +74,7 @@ Ribbon walks you through them on first launch:
 
 ## Change the talk key
 
-Hover the notch, click the yellow ribbon and choose **Settings…**. Click **Change** and press any key: Option, Control, Command, fn, F5 and so on. Ribbon then listens while you hold that key alone in Kindle.
+Hover the notch, click the yellow ribbon and choose **Settings…**. On a Mac without a notch (or with the lid closed), open Ribbon again from Applications or Spotlight while it is running: Settings opens. Quit is there too. Click **Change** and press any key: Option, Control, Command, fn, F5 and so on. Ribbon then listens while you hold that key alone in Kindle.
 
 Keys Kindle needs (Space, arrows, Return, Esc, Tab, Delete) cannot be chosen.
 
