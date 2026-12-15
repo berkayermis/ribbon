@@ -7,6 +7,7 @@ enum Settings {
     private enum Key {
         static let claudePath = "claudePath"
         static let kindleBundleID = "kindleBundleID"
+        static let talkKey = "talkKey"
     }
 
     /// Kullanıcının elle verdiği `claude` yolu. Boşsa otomatik bulunur.
@@ -20,6 +21,21 @@ enum Settings {
         get { nonEmpty(defaults.string(forKey: Key.kindleBundleID)) }
         set { defaults.set(newValue, forKey: Key.kindleBundleID) }
     }
+
+    /// Bas-konuş tuşu. Her yoklamada okunur; bu yüzden bellekte tutulur.
+    @MainActor static var talkKey: TalkKey {
+        get {
+            if let cachedTalkKey { return cachedTalkKey }
+            let key = defaults.data(forKey: Key.talkKey).flatMap { try? JSONDecoder().decode(TalkKey.self, from: $0) } ?? .shift
+            cachedTalkKey = key
+            return key
+        }
+        set {
+            cachedTalkKey = newValue
+            defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.talkKey)
+        }
+    }
+    @MainActor private static var cachedTalkKey: TalkKey?
 
     /// `~/Library/Application Support/Ribbon`
     static var appSupportDirectory: URL {

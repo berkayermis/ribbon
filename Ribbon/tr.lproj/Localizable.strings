@@ -22,7 +22,7 @@
 "Esc closes the card. Turning the page closes it too." = "Kartı Esc ile kapatırsın. Sayfayı çevirince kendisi kapanır.";
 "Event" = "Olay";
 "Hide word boxes" = "Kelime kutularını gizle";
-"Hold **Shift** in Kindle" = "Kindle'da **Shift**'i basılı tut";
+"Hold **%@** in Kindle" = "Kindle'da **%@** tuşunu basılı tut";
 "I can't reach Claude" = "Claude'a ulaşamadım";
 "In this book: " = "Kitapta: ";
 "KINDLE" = "KİNDLE";
@@ -67,13 +67,13 @@
 "Speech Recognition" = "Konuşma Tanıma";
 "Speech recognition is not available right now" = "Konuşma tanıma şu an kullanılamıyor";
 "Test request failed: %@" = "Test isteği başarısız: %@";
-"The microphone is on only while you hold Shift. Your voice becomes text on this Mac and is sent nowhere." = "Mikrofon sadece Shift basılıyken açılır. Sesin Mac'inde yazıya dökülür, hiçbir yere gönderilmez.";
+"The microphone is on only while you hold %@. Your voice becomes text on this Mac and is sent nowhere." = "Mikrofon sadece %@ basılıyken açılır. Sesin Mac'inde yazıya dökülür, hiçbir yere gönderilmez.";
 "To hear your question while you hold the key." = "Tuşu basılı tutunca sorunu duymak için.";
 "To read the Kindle window." = "Kindle penceresini okumak için.";
 "To turn your question into text on this Mac." = "Sorunu cihaz üstünde yazıya dökmek için.";
 "Try again" = "Tekrar dene";
 "Turn on the microphone" = "Mikrofonu aç";
-"When a name, place or idea in Kindle stops you, hold Shift and ask. Ribbon marks it on the page and drops the answer from the notch." = "Kindle'da bir isme, yere ya da kavrama takılınca Shift'i basılı tut ve sor. Ribbon onu sayfada işaretler, cevabı çentikten indirir.";
+"When a name, place or idea in Kindle stops you, hold %@ and ask. Ribbon marks it on the page and drops the answer from the notch." = "Kindle'da bir isme, yere ya da kavrama takılınca %@ tuşunu basılı tut ve sor. Ribbon onu sayfada işaretler, cevabı çentikten indirir.";
 "Work" = "Eser";
 "You're ready." = "Hazırsın.";
 "claude is not logged in. Run `claude` in Terminal and log in." = "claude giriş yapılmamış. Terminalde `claude` çalıştırıp giriş yap.";
@@ -84,3 +84,15 @@
 "process exited" = "süreç kapandı";
 "sensitive content detected" = "gizli bilgi algılandı";
 "unexpected answer: %@" = "beklenmeyen cevap: %@";
+
+/* Settings */
+"Settings" = "Ayarlar";
+"Settings…" = "Ayarlar…";
+"TALK KEY" = "KONUŞMA TUŞU";
+"ANSWERS FROM" = "CEVAPLARIN KAYNAĞI";
+"Press a key…" = "Bir tuşa bas…";
+"Cancel" = "Vazgeç";
+"Change" = "Değiştir";
+"Use Shift" = "Shift'e dön";
+"That key turns pages in Kindle. Pick another one." = "Bu tuş Kindle'da sayfa çeviriyor. Başka bir tuş seç.";
+"Hold it alone in Kindle to ask. Space, arrows, Esc and Return are taken by Kindle." = "Soru sormak için Kindle'da tek başına basılı tut. Boşluk, ok tuşları, Esc ve Return Kindle'ın.";

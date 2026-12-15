@@ -48,6 +48,7 @@ final class NotchController {
     let model = NotchModel()
     private let state: AppState
     private let showOnboarding: () -> Void
+    private let showSettings: () -> Void
     private var panel: NotchPanel?
     private var collapseTask: Task<Void, Never>?
     private var voiceTask: Task<Void, Never>?
@@ -55,9 +56,10 @@ final class NotchController {
     private var screenObserver: NSObjectProtocol?
     private var menuActions: [MenuAction] = []
 
-    init(state: AppState, showOnboarding: @escaping () -> Void) {
+    init(state: AppState, showOnboarding: @escaping () -> Void, showSettings: @escaping () -> Void) {
         self.state = state
         self.showOnboarding = showOnboarding
+        self.showSettings = showSettings
     }
 
     func start() {
@@ -183,6 +185,7 @@ final class NotchController {
         claude.isEnabled = false
         menu.addItem(claude)
         menu.addItem(.separator())
+        add(L("Settings…")) { [weak self] in self?.showSettings() }
         add(L("Setup…")) { [weak self] in self?.showOnboarding() }
         add(state.showsDebugBoxes ? L("Hide word boxes") : L("Show word boxes")) { [weak self] in
             self?.state.showsDebugBoxes.toggle()

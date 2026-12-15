@@ -9,6 +9,7 @@ struct PermissionsView: View {
     enum Step: Int, CaseIterable { case welcome, screen, voice, claude, howTo }
 
     @State private var step: Step
+    @State private var talkRecorder = TalkKeyRecorder()
     private let fixedStart: Bool
 
     init(state: AppState, onClose: @escaping () -> Void, startAt: Step? = nil) {
@@ -79,7 +80,7 @@ struct PermissionsView: View {
     private var welcome: some View {
         StepBody(
             title: L("Ask about anything that stops you."),
-            text: L("When a name, place or idea in Kindle stops you, hold Shift and ask. Ribbon marks it on the page and drops the answer from the notch."),
+            text: String(format: L("When a name, place or idea in Kindle stops you, hold %@ and ask. Ribbon marks it on the page and drops the answer from the notch."), Settings.talkKey.shortName),
             note: nil
         ) {
             PrimaryButton(L("Let's start")) { advance() }
@@ -112,7 +113,7 @@ struct PermissionsView: View {
     private var voice: some View {
         StepBody(
             title: L("So I can hear your question"),
-            text: L("The microphone is on only while you hold Shift. Your voice becomes text on this Mac and is sent nowhere."),
+            text: String(format: L("The microphone is on only while you hold %@. Your voice becomes text on this Mac and is sent nowhere."), Settings.talkKey.shortName),
             note: voiceDenied ? L("Permission was denied before. The button opens System Settings.") : nil
         ) {
             if voiceGranted {
@@ -157,7 +158,7 @@ struct PermissionsView: View {
                 .font(.system(size: 30, weight: .semibold, design: .serif))
                 .padding(.bottom, 22)
             HowToRow(number: 1) {
-                Text(AttributedString(localized: "Hold **Shift** in Kindle"))
+                Text(AttributedString(localized: "Hold **\(talkRecorder.current.shortName)** in Kindle"))
             }
             HowToRow(number: 2) {
                 Text(AttributedString(localized: "Ask: *\u{201C}Where is Las Vegas?\u{201D}*"))
@@ -169,6 +170,13 @@ struct PermissionsView: View {
                 .font(.system(size: 12))
                 .opacity(0.5)
                 .padding(.top, 14)
+                .padding(.bottom, 18)
+            Text(L("TALK KEY"))
+                .font(.system(size: 10, weight: .medium, design: .monospaced))
+                .tracking(1.2)
+                .opacity(0.5)
+                .padding(.bottom, 8)
+            TalkKeyField(recorder: talkRecorder)
             Spacer(minLength: 0)
             HStack {
                 PrimaryButton(L("Done"), action: onClose)

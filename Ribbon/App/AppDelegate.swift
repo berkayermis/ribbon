@@ -5,6 +5,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let state = AppState()
     private var onboardingWindow: NSWindow?
+    private var settingsWindow: NSWindow?
     private var notch: NotchController?
     private var pushToTalk: PushToTalkHotkey?
 
@@ -18,7 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         guard !isRunningTests else { return }
         state.start()
-        notch = NotchController(state: state) { [weak self] in self?.showOnboarding() }
+        notch = NotchController(state: state,
+                                showOnboarding: { [weak self] in self?.showOnboarding() },
+                                showSettings: { [weak self] in self?.showSettings() })
         notch?.start()
         #if DEBUG
         // Sadece Debug derlemesi: sesi atlayıp soru sormak için (kartı otomatik test etmek).
@@ -77,5 +80,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.activate(ignoringOtherApps: true)
         onboardingWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func showSettings() {
+        if settingsWindow == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(state: state)))
+            window.title = L("Settings")
+            window.styleMask = [.titled, .closable, .fullSizeContentView]
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.isMovableByWindowBackground = true
+            window.backgroundColor = NSColor(white: 0.085, alpha: 1)
+            window.setContentSize(SettingsView.size)
+            window.isReleasedWhenClosed = false
+            window.center()
+            settingsWindow = window
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
     }
 }

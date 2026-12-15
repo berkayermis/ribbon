@@ -1,16 +1,15 @@
 import AppKit
 import CoreGraphics
 
-/// Push-to-talk tetikleyicisi: **Shift'i tek başına basılı tut** (2026-12-14 kullanıcı kararı).
-/// ⌥Space Kindle'da sayfa çeviriyordu, fn (globe) tuşu sistemde dolu.
+/// Bas-konuş tetikleyicisi: seçilen tuşu (`Settings.talkKey`, varsayılan Shift) tek başına basılı tut.
+/// Tuş Ayarlar'dan değiştirilir (2026-12-15 kullanıcı kararı).
 ///
-/// - Sadece değiştirici tuş durumu okunur (`CGEventSource.flagsState`). Hangi harflere basıldığı
-///   okunmaz; Erişilebilirlik veya Giriş İzleme izni gerekmez.
+/// - Sadece seçilen tuşun durumu okunur (`CGEventSource`). Yazılan harfler okunmaz.
 /// - Büyük harf yazarken basılan kısa Shift'ler tetiklemesin diye eşik süresi var.
 /// - Sadece `isEnabled()` doğruyken (Kindle öndeyken) başlar.
 @MainActor
 final class PushToTalkHotkey {
-    /// Shift bu süre tek başına basılı kalınca dinleme başlar.
+    /// Tuş bu süre tek başına basılı kalınca dinleme başlar.
     static let holdThreshold: TimeInterval = 0.25
     static let pollInterval: TimeInterval = 0.03
 
@@ -20,7 +19,7 @@ final class PushToTalkHotkey {
     private var timer: Timer?
     private var shiftSince: Date?
     private var isDown = false
-    /// Shift başka bir değiştiriciyle birlikte basıldıysa bu basış boyunca tetikleme.
+    /// Tuş başka bir değiştiriciyle birlikte basıldıysa bu basış boyunca tetikleme.
     private var spoiled = false
 
     init(isEnabled: @escaping () -> Bool, onDown: @escaping () -> Void, onUp: @escaping () -> Void) {
@@ -42,12 +41,14 @@ final class PushToTalkHotkey {
     }
 
     private func poll() {
+        let key = Settings.talkKey
         let flags = CGEventSource.flagsState(.combinedSessionState)
-        let state = Self.evaluate(flags: flags)
+        let keyDown = key.kind == .key
+            && CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(key.keyCode))
         let now = Date()
 
-        switch state {
-        case .shiftAlone:
+        switch key.evaluate(flags: flags, keyIsDown: keyDown) {
+        case .alone:
             if shiftSince == nil {
                 shiftSince = now
                 spoiled = false
@@ -57,7 +58,7 @@ final class PushToTalkHotkey {
                 isDown = true
                 onDown()
             }
-        case .shiftWithOthers:
+        case .withOthers:
             if shiftSince == nil { shiftSince = now }
             spoiled = true
         case .released:
@@ -68,14 +69,5 @@ final class PushToTalkHotkey {
                 onUp()
             }
         }
-    }
-
-    enum FlagState: Equatable { case shiftAlone, shiftWithOthers, released }
-
-    /// Birim testli saf karar fonksiyonu.
-    nonisolated static func evaluate(flags: CGEventFlags) -> FlagState {
-        guard flags.contains(.maskShift) else { return .released }
-        let others: CGEventFlags = [.maskCommand, .maskAlternate, .maskControl, .maskSecondaryFn]
-        return flags.isDisjoint(with: others) ? .shiftAlone : .shiftWithOthers
     }
 }
