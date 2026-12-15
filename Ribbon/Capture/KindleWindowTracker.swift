@@ -31,12 +31,12 @@ final class KindleWindowTracker {
 
     var menuTitle: String {
         switch status {
-        case .unknown: "Kindle aranıyor…"
-        case .noScreenPermission: "Kindle bulunamadı (ekran kaydı izni yok)"
-        case .notRunning: "Kindle bulunamadı (Kindle for Mac çalışmıyor)"
-        case .noWindow: "Kindle bulunamadı (pencere yok)"
-        case .found(let w): "Kindle bulundu — \(Int(w.frame.width))×\(Int(w.frame.height))"
-        case .error(let e): "Kindle bulunamadı (\(e))"
+        case .unknown: L("Looking for Kindle…")
+        case .noScreenPermission: L("Kindle not found (no screen recording permission)")
+        case .notRunning: L("Kindle not found (Kindle for Mac is not running)")
+        case .noWindow: L("Kindle not found (no window)")
+        case .found(let w): L("Kindle found — \(Int(w.frame.width))×\(Int(w.frame.height))")
+        case .error(let e): L("Kindle not found (\(e))")
         }
     }
 

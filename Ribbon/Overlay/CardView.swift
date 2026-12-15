@@ -95,10 +95,10 @@ struct CardView: View {
 
     /// "YER · NV, UNITED STATES" gibi üst satır.
     private var kicker: String {
-        guard case .loaded(let g) = content.status else { return content.status == .loading ? "BAKIYORUM…" : "RIBBON" }
-        var parts = [KindPill.label(for: g.kind).uppercased(with: Locale(identifier: "tr_TR"))]
+        guard case .loaded(let g) = content.status else { return content.status == .loading ? L("LOOKING…") : "RIBBON" }
+        var parts = [KindPill.label(for: g.kind).uppercased(with: .current)]
         if let d = content.place?.detail { parts.append(d.uppercased()) }
-        if !g.anchorFoundOnPage { parts.append("BU SAYFADA GEÇMİYOR") }
+        if !g.anchorFoundOnPage { parts.append(L("NOT ON THIS PAGE")) }
         return parts.joined(separator: " · ")
     }
 
@@ -114,7 +114,7 @@ struct CardView: View {
             .lineSpacing(2)
             .fixedSize(horizontal: false, vertical: true)
         if !g.inThisBook.isEmpty {
-            (Text("Kitapta: ").fontWeight(.semibold) + Text(g.inThisBook))
+            (Text(L("In this book: ")).fontWeight(.semibold) + Text(g.inThisBook))
                 .font(.system(size: 13, design: .serif))
                 .opacity(0.8)
                 .lineSpacing(1.5)
@@ -140,7 +140,7 @@ struct KindPill: View {
                 .padding(.vertical, 2.5)
                 .background(.white.opacity(0.08), in: Capsule())
             if notOnPage {
-                Text("Bu sayfada geçmiyor")
+                Text(L("Not on this page"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(.orange.opacity(0.9))
             }
@@ -152,13 +152,13 @@ struct KindPill: View {
 
     static func label(for kind: Gloss.Kind) -> String {
         switch kind {
-        case .person: "Kişi"
-        case .place: "Yer"
-        case .org: "Kurum"
-        case .concept: "Kavram"
-        case .event: "Olay"
-        case .work: "Eser"
-        case .other: "Diğer"
+        case .person: L("Person")
+        case .place: L("Place")
+        case .org: L("Organization")
+        case .concept: L("Concept")
+        case .event: L("Event")
+        case .work: L("Work")
+        case .other: L("Other")
         }
     }
 

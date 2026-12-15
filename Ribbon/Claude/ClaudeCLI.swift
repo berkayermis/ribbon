@@ -73,12 +73,12 @@ enum ClaudeCLI {
 
         var summary: String {
             switch stage {
-            case .notFound: "claude bulunamadı. Claude Code'u kur."
-            case .notLoggedIn: "claude giriş yapılmamış. Terminalde `claude` çalıştırıp giriş yap."
-            case .requestFailed(let why): "Test isteği başarısız: \(why)"
+            case .notFound: L("claude not found. Install Claude Code.")
+            case .notLoggedIn: L("claude is not logged in. Run `claude` in Terminal and log in.")
+            case .requestFailed(let why): L("Test request failed: \(why)")
             case .ok:
-                "claude hazır" + (version.map { " (\($0))" } ?? "")
-                    + (latency.map { String(format: ", test %.1f sn", $0) } ?? "")
+                L("claude ready") + (version.map { " (\($0))" } ?? "")
+                    + (latency.map { L(", test \(String(format: "%.1f", $0)) s") } ?? "")
             }
         }
     }
@@ -112,7 +112,7 @@ enum ClaudeCLI {
                 currentDirectory: cwd, timeout: 20)
             health.latency = Date().timeIntervalSince(start)
             if r.timedOut {
-                health.stage = .requestFailed("20 sn içinde cevap gelmedi")
+                health.stage = .requestFailed(L("No answer within 20 s"))
             } else {
                 switch parseTestResult(r.stdout) {
                 case .success: break
@@ -141,7 +141,7 @@ enum ClaudeCLI {
     /// Fazladan metin varsa kullanıcı hook'u veya CLAUDE.md cevaba karışmış demektir.
     static func parseTestResult(_ data: Data) -> Result<Void, TestFailure> {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            return .failure(TestFailure(message: "çıktı JSON değil"))
+            return .failure(TestFailure(message: L("output is not JSON")))
         }
         if obj["is_error"] as? Bool == true {
             let text = (obj["result"] as? String) ?? (obj["subtype"] as? String) ?? "bilinmeyen hata"
@@ -149,7 +149,7 @@ enum ClaudeCLI {
         }
         let result = (obj["result"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard result.lowercased().trimmingCharacters(in: .punctuationCharacters) == "pong" else {
-            return .failure(TestFailure(message: "beklenmeyen cevap: \(result.prefix(120))"))
+            return .failure(TestFailure(message: L("unexpected answer: \(String(result.prefix(120)))")))
         }
         return .success(())
     }

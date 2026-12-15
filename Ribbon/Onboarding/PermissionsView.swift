@@ -78,26 +78,26 @@ struct PermissionsView: View {
 
     private var welcome: some View {
         StepBody(
-            title: "Okurken takıldığın her şeyi sor.",
-            text: "Kindle'da bir isme, yere ya da kavrama takılınca Shift'i basılı tut ve sor. Ribbon onu sayfada işaretler, cevabı çentikten indirir.",
+            title: L("Ask about anything that stops you."),
+            text: L("When a name, place or idea in Kindle stops you, hold Shift and ask. Ribbon marks it on the page and drops the answer from the notch."),
             note: nil
         ) {
-            PrimaryButton("Başlayalım") { advance() }
+            PrimaryButton(L("Let's start")) { advance() }
         }
     }
 
     private var screen: some View {
         StepBody(
-            title: "Sayfanı görebilmem için",
-            text: "Ribbon sadece Kindle penceresine bakar. Öteki pencereler, şifreler ve dosyalar görülmez. Hiçbir şey kaydedilmez.",
+            title: L("So I can see your page"),
+            text: L("Ribbon looks only at the Kindle window. Other windows, passwords and files stay unseen. Nothing is recorded."),
             note: screenNote
         ) {
             if screenGranted {
-                PrimaryButton("Devam") { advance() }
+                PrimaryButton(L("Continue")) { advance() }
             } else if state.permissions.screenRecordingRequested {
-                PrimaryButton("Ribbon'ı yeniden başlat") { state.relaunch() }
+                PrimaryButton(L("Restart Ribbon")) { state.relaunch() }
             } else {
-                PrimaryButton("Ekran Kaydı iznini ver") {
+                PrimaryButton(L("Allow Screen Recording")) {
                     Task { await state.permissions.request(.screenRecording) }
                 }
             }
@@ -106,19 +106,19 @@ struct PermissionsView: View {
 
     private var screenNote: String? {
         guard !screenGranted, state.permissions.screenRecordingRequested else { return nil }
-        return "Sistem Ayarları'nda Ribbon'ı açtıktan sonra uygulamayı yeniden başlat. macOS bu izni ancak yeniden başlatınca verir."
+        return L("After you turn on Ribbon in System Settings, restart the app. macOS applies this permission only after a restart.")
     }
 
     private var voice: some View {
         StepBody(
-            title: "Sorunu duyabilmem için",
-            text: "Mikrofon sadece Shift basılıyken açılır. Sesin Mac'inde yazıya dökülür, hiçbir yere gönderilmez.",
-            note: voiceDenied ? "İzin daha önce reddedilmiş. Düğme Sistem Ayarları'nı açar." : nil
+            title: L("So I can hear your question"),
+            text: L("The microphone is on only while you hold Shift. Your voice becomes text on this Mac and is sent nowhere."),
+            note: voiceDenied ? L("Permission was denied before. The button opens System Settings.") : nil
         ) {
             if voiceGranted {
-                PrimaryButton("Devam") { advance() }
+                PrimaryButton(L("Continue")) { advance() }
             } else {
-                PrimaryButton("Mikrofonu aç") {
+                PrimaryButton(L("Turn on the microphone")) {
                     Task {
                         await state.permissions.request(.microphone)
                         await state.permissions.request(.speechRecognition)
@@ -134,15 +134,15 @@ struct PermissionsView: View {
 
     private var claude: some View {
         StepBody(
-            title: "Claude'a ulaşamadım",
-            text: "Cevaplar Mac'indeki claude komutundan gelir. Terminalde bir kez claude yazıp giriş yap, sonra tekrar dene.",
+            title: L("I can't reach Claude"),
+            text: L("Answers come from the claude command on this Mac. Type claude in Terminal once, log in, then try again."),
             note: state.claudeHealth?.summary
         ) {
             if state.isCheckingClaude {
                 ProgressView().controlSize(.small).frame(height: 40)
             } else {
-                PrimaryButton("Tekrar dene") { Task { await state.checkClaude() } }
-                Button("Şimdilik geç") { advance() }
+                PrimaryButton(L("Try again")) { Task { await state.checkClaude() } }
+                Button(L("Skip for now")) { advance() }
                     .buttonStyle(.plain)
                     .font(.system(size: 12))
                     .opacity(0.55)
@@ -153,25 +153,25 @@ struct PermissionsView: View {
 
     private var howTo: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Hazırsın.")
+            Text(L("You're ready."))
                 .font(.system(size: 30, weight: .semibold, design: .serif))
                 .padding(.bottom, 22)
             HowToRow(number: 1) {
-                Text("Kindle'da ") + Text("Shift").bold() + Text("'i basılı tut")
+                Text(AttributedString(localized: "Hold **Shift** in Kindle"))
             }
             HowToRow(number: 2) {
-                Text("Sor: ") + Text("\u{201C}Where is Las Vegas?\u{201D}").italic()
+                Text(AttributedString(localized: "Ask: *\u{201C}Where is Las Vegas?\u{201D}*"))
             }
             HowToRow(number: 3) {
-                Text("Bırak. Cevap çentikten iner.")
+                Text(L("Let go. The answer drops from the notch."))
             }
-            Text("Kartı Esc ile kapatırsın. Sayfayı çevirince kendisi kapanır.")
+            Text(L("Esc closes the card. Turning the page closes it too."))
                 .font(.system(size: 12))
                 .opacity(0.5)
                 .padding(.top, 14)
             Spacer(minLength: 0)
             HStack {
-                PrimaryButton("Bitti", action: onClose)
+                PrimaryButton(L("Done"), action: onClose)
                     .keyboardShortcut(.defaultAction)
                 Spacer()
             }

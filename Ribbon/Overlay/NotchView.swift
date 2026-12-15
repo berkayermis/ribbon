@@ -89,18 +89,18 @@ struct NotchView: View {
     }
 
     private var voiceText: String {
-        if !state.canListen { return "Mikrofon izni gerekli" }
+        if !state.canListen { return L("Microphone permission needed") }
         if case .error(let message) = state.speech.state { return message }
         switch model.voiceMode {
         case .result: return state.lastQuestion ?? ""
-        default: return state.liveQuestion.isEmpty ? "Dinliyorum" : state.liveQuestion
+        default: return state.liveQuestion.isEmpty ? L("Listening") : state.liveQuestion
         }
     }
 
     // MARK: Ayraç şerit (fareyle açılır)
 
     private var ribbonContent: BookmarkRibbon.Content {
-        if !state.permissions.allRequiredGranted { return .problem("İZİN") }
+        if !state.permissions.allRequiredGranted { return .problem(L("ACCESS")) }
         if state.claudeHealth?.isOK == false { return .problem("CLAUDE") }
         guard state.kindle.isFound else { return .idle }
         guard let page = state.pipeline.page else { return .reading(nil, nil) }
@@ -200,7 +200,7 @@ struct BookmarkRibbon: View {
         .onTapGesture(perform: onTap)
         .animation(.spring(response: 0.55, dampingFraction: 0.82), value: isOpen)
         .animation(.easeInOut(duration: 0.25), value: content)
-        .help("Ribbon menüsü")
+        .help(L("Ribbon menu"))
     }
 
     @ViewBuilder private var label: some View {
@@ -212,15 +212,15 @@ struct BookmarkRibbon: View {
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                     .contentTransition(.numericText())
-                caption("SAYFA")
+                caption(L("PAGE"))
             }
             .padding(.horizontal, 3)
         case .reading(nil, _):
-            glyph("book", "OKUNUYOR")
+            glyph("book", L("READING"))
         case .idle:
-            glyph("book.closed", "KİNDLE")
+            glyph("book.closed", L("KINDLE"))
         case .secret:
-            glyph("lock", "GİZLİ")
+            glyph("lock", L("PRIVATE"))
         case .problem(let text):
             glyph("exclamationmark", text)
         }

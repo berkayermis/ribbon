@@ -21,13 +21,13 @@ enum ClaudeError: Error, Equatable {
     /// Kartta gösterilen açık mesaj (PLAN §5.7).
     var userMessage: String {
         switch self {
-        case .notFound: "claude bulunamadı. Claude Code'u kur."
-        case .notLoggedIn: "Claude'a giriş yapılmamış. Terminalde `claude` çalıştırıp giriş yap."
-        case .rateLimited: "Claude kullanım limiti doldu. Biraz sonra tekrar dene."
-        case .timeout: "Claude 20 sn içinde cevap vermedi."
-        case .sensitiveContent: "Bu sayfada gizli bilgi algılandı. Claude'a gönderilmedi."
-        case .invalidResponse: "Claude'un cevabı okunamadı. Tekrar sor."
-        case .failed(let why): "Claude hatası: \(why)"
+        case .notFound: L("claude not found. Install Claude Code.")
+        case .notLoggedIn: L("Not logged in to Claude. Run `claude` in Terminal and log in.")
+        case .rateLimited: L("Claude usage limit reached. Try again later.")
+        case .timeout: L("Claude did not answer within 20 s.")
+        case .sensitiveContent: L("Sensitive content on this page. Nothing was sent to Claude.")
+        case .invalidResponse: L("Couldn't read Claude's answer. Ask again.")
+        case .failed(let why): L("Claude error: \(why)")
         }
     }
 

@@ -73,12 +73,12 @@ final class SpeechService {
         engineName = "SFSpeechRecognizer"
 
         guard let recognizer, recognizer.isAvailable else {
-            state = .error("Konuşma tanıma şu an kullanılamıyor")
+            state = .error(L("Speech recognition is not available right now"))
             return
         }
         guard recognizer.supportsOnDeviceRecognition else {
             // Ses cihaz dışına çıkmasın: sunucu tanımasına düşme.
-            state = .error("Cihaz üstü İngilizce tanıma yok. Sistem Ayarları > Klavye > Dikte'den indir.")
+            state = .error(L("On-device English recognition is missing. Download it in System Settings > Keyboard > Dictation."))
             return
         }
 
@@ -112,7 +112,7 @@ final class SpeechService {
         } catch {
             log.error("audio engine failed: \(error.localizedDescription, privacy: .public)")
             teardown()
-            state = .error("Mikrofon açılamadı")
+            state = .error(L("Couldn't open the microphone"))
         }
     }
 

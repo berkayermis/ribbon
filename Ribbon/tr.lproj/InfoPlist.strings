@@ -1,0 +1,3 @@
+/* Ribbon — Türkçe izin açıklamaları */
+"NSMicrophoneUsageDescription" = "Ribbon, Shift'i basılı tuttuğunda sorunu duymak için mikrofonu kullanır.";
+"NSSpeechRecognitionUsageDescription" = "Ribbon, sorunu bu Mac'te yazıya döker.";

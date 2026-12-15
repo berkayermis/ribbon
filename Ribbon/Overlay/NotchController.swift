@@ -183,12 +183,12 @@ final class NotchController {
         claude.isEnabled = false
         menu.addItem(claude)
         menu.addItem(.separator())
-        add("Kurulum…") { [weak self] in self?.showOnboarding() }
-        add(state.showsDebugBoxes ? "Kelime kutularını gizle" : "Kelime kutularını göster") { [weak self] in
+        add(L("Setup…")) { [weak self] in self?.showOnboarding() }
+        add(state.showsDebugBoxes ? L("Hide word boxes") : L("Show word boxes")) { [weak self] in
             self?.state.showsDebugBoxes.toggle()
         }
         menu.addItem(.separator())
-        add("Ribbon'dan çık") { NSApp.terminate(nil) }
+        add(L("Quit Ribbon")) { NSApp.terminate(nil) }
         menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 

@@ -207,7 +207,7 @@ actor CLIBridge: ClaudeBridge {
             } catch CLISession.SessionError.exited(let stderr) {
                 current = nil
                 log.error("claude exited: \(stderr.prefix(300), privacy: .public)")
-                throw ClaudeError.classify(stderr.isEmpty ? "süreç kapandı" : stderr)
+                throw ClaudeError.classify(stderr.isEmpty ? L("process exited") : stderr)
             }
             if event.isError { throw ClaudeError.classify(event.text ?? "bilinmeyen hata") }
             if let gloss = Self.decode(event), gloss.isValid { return gloss }

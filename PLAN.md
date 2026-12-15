@@ -186,6 +186,7 @@ Beklenen JSON (şemayı doğrula, geçersizse bir kez yeniden iste):
 - `anchor`: sayfadaki metinden **birebir** alınmış ifade. Sayfada yoksa `anchor_found_on_page: false` olur ve kart "Bu sayfada geçmiyor" etiketiyle açılır.
 - `place_query`: sadece `kind == place` ise dolu olur. Örnek: `"Las Vegas, Nevada, USA"`.
 - Cevap dili: v1'de İngilizce. Ayarlara "açıklama dili" seçeneği eklenecek (TR/EN).
+- Arayüz dili (2026-12-15): macOS'un dilini izler. Ana dil İngilizce; Türkçe çeviri `Ribbon/tr.lproj` içinde. Koddaki yazılar `L("…")` ile İngilizce yazılır.
 - Claude'un anchor'ı (a) adımındaki yerel eşleşmeden farklıysa Claude'unkini kullan ve alt çizgiyi taşı.
 
 ### (c) Harita

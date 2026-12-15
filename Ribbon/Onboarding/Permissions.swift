@@ -17,19 +17,19 @@ final class Permissions {
 
         var title: String {
             switch self {
-            case .screenRecording: "Ekran Kaydı"
-            case .microphone: "Mikrofon"
-            case .speechRecognition: "Konuşma Tanıma"
-            case .accessibility: "Erişilebilirlik (isteğe bağlı)"
+            case .screenRecording: L("Screen Recording")
+            case .microphone: L("Microphone")
+            case .speechRecognition: L("Speech Recognition")
+            case .accessibility: L("Accessibility (optional)")
             }
         }
 
         var reason: String {
             switch self {
-            case .screenRecording: "Kindle penceresini okumak için."
-            case .microphone: "Tuşu basılı tutunca sorunu duymak için."
-            case .speechRecognition: "Sorunu cihaz üstünde yazıya dökmek için."
-            case .accessibility: "Sadece fareyle terimin üstüne gelince kart açmak için."
+            case .screenRecording: L("To read the Kindle window.")
+            case .microphone: L("To hear your question while you hold the key.")
+            case .speechRecognition: L("To turn your question into text on this Mac.")
+            case .accessibility: L("Only to open a card when you hover over a term.")
             }
         }
 

@@ -44,13 +44,13 @@ final class AppState {
     var pageMenuTitle: String? {
         guard let page = pipeline.page else { return nil }
         var parts: [String] = []
-        if let n = page.pageNumber { parts.append("Sayfa \(n)") }
-        parts.append("\(page.words.count) kelime")
+        if let n = page.pageNumber { parts.append(L("Page \(n)")) }
+        parts.append(L("\(page.words.count) words"))
         if let d = pipeline.lastOCRDuration {
             let ms = Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15
             parts.append("OCR \(Int(ms)) ms")
         }
-        if page.containsSecrets { parts.append("gizli bilgi algılandı") }
+        if page.containsSecrets { parts.append(L("sensitive content detected")) }
         return parts.joined(separator: " · ")
     }
 
@@ -58,8 +58,8 @@ final class AppState {
     private(set) var isCheckingClaude = false
 
     var claudeMenuTitle: String {
-        if isCheckingClaude { return "claude kontrol ediliyor…" }
-        return claudeHealth?.summary ?? "claude kontrol edilmedi"
+        if isCheckingClaude { return L("Checking claude…") }
+        return claudeHealth?.summary ?? L("claude not checked yet")
     }
 
     var needsOnboarding: Bool {

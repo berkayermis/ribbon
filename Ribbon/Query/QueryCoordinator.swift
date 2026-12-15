@@ -73,7 +73,7 @@ final class QueryCoordinator {
 
         guard let page = pipeline.page, !page.words.isEmpty || page.containsSecrets else {
             highlight = nil
-            showCard(title: phrase, status: .failed("Kindle sayfası okunamadı."), pageHash: nil)
+            showCard(title: phrase, status: .failed(L("Couldn't read the Kindle page.")), pageHash: nil)
             return
         }
         guard !page.containsSecrets else {

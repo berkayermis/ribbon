@@ -1,5 +1,6 @@
 name: Ribbon
 options:
+  developmentLanguage: en
   bundleIdPrefix: com.berkayermis
   deploymentTarget:
     macOS: "14.0"
@@ -19,12 +20,13 @@ targets:
       path: Ribbon/Info.plist
       properties:
         CFBundleDisplayName: Ribbon
+        CFBundleDevelopmentRegion: en
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: "1"
         LSUIElement: true
         LSMinimumSystemVersion: "14.0"
-        NSMicrophoneUsageDescription: "Ribbon, tuşu basılı tuttuğunda sorduğun soruyu duymak için mikrofonu kullanır."
-        NSSpeechRecognitionUsageDescription: "Ribbon, sorunu cihaz üstünde yazıya dökmek için konuşma tanımayı kullanır."
+        NSMicrophoneUsageDescription: "Ribbon uses the microphone to hear your question while you hold Shift."
+        NSSpeechRecognitionUsageDescription: "Ribbon turns your question into text on this Mac."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.berkayermis.ribbon
