@@ -5,11 +5,13 @@ import XCTest
 final class OCRServiceTests: XCTestCase {
 
     func testChartPageIsNotSensitive() throws {
-        let page = try OCRService.recognize(try Self.fixtureImage("on-the-edge-chart.png"))
+        let page = try OCRService.recognize(try Self.fixtureImage("sample-chart.png"))
+        // Yıl ekseni okunmalı; okunmazsa bu test kart kuralını sınamamış olur.
+        for year in ["2000", "2005", "2010", "2015"] { XCTAssertTrue(page.fullText.contains(year), year) }
         XCTAssertFalse(page.containsSecrets, "grafik sayfası gizli bilgi sayıldı")
     }
 
-    static func fixtureImage(_ name: String = "on-the-edge-p2.png") throws -> CGImage {
+    static func fixtureImage(_ name: String = "sample-page.png") throws -> CGImage {
         // Testler kök dizindeki fixture'ı kullanır (kopyası tutulmaz).
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
@@ -34,11 +36,11 @@ final class OCRServiceTests: XCTestCase {
 
     func testHeaderAndFooter() {
         let page = Self.page
-        XCTAssertEqual(page.title, "ON THE EDGE")
+        XCTAssertEqual(page.title, "THE LONG BET")
         XCTAssertEqual(page.pageNumber, 2)
         XCTAssertEqual(page.progress ?? -1, 2.0 / 560, accuracy: 0.0001)
         XCTAssertFalse(page.fullText.contains("Page 2 of 560"))
-        XCTAssertFalse(page.fullText.contains("ON THE EDGE"))
+        XCTAssertFalse(page.fullText.contains("THE LONG BET"))
         XCTAssertFalse(page.containsSecrets)
     }
 
@@ -60,19 +62,19 @@ final class OCRServiceTests: XCTestCase {
             let w = try XCTUnwrap(page.words.first { $0.text.hasPrefix(text) }, text)
             return CGRect(x: w.box.minX * W, y: w.box.minY * H, width: w.box.width * W, height: w.box.height * H)
         }
-        // Ölçümler: fixtures/on-the-edge-p2.png (1911×965).
+        // Beklenen konumlar: tools/make-fixtures.swift çizerken yazdırır (fixtures/sample-page.png, 1911×965).
         let draft = try pixelBox("DraftKings")
-        XCTAssertEqual(draft.minX, 1262, accuracy: 8)
-        XCTAssertEqual(draft.midY, 403, accuracy: 6)
-        XCTAssertEqual(draft.width, 108, accuracy: 12)
+        XCTAssertEqual(draft.minX, 634, accuracy: 8)
+        XCTAssertEqual(draft.midY, 337, accuracy: 6)
+        XCTAssertEqual(draft.width, 102, accuracy: 12)
 
         let first = try pixelBox("more")
         XCTAssertEqual(first.minX, 299, accuracy: 6)
         XCTAssertEqual(first.midY, 73, accuracy: 6)
 
         let nash = try pixelBox("Nash")
-        XCTAssertEqual(nash.minX, 1037, accuracy: 8)
-        XCTAssertEqual(nash.midY, 799, accuracy: 6)
+        XCTAssertEqual(nash.minX, 909, accuracy: 8)
+        XCTAssertEqual(nash.midY, 667, accuracy: 6)
     }
 
     func testEveryWordBoxInsideImageAndOnItsLine() {

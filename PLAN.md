@@ -3,7 +3,7 @@
 > Ürün adı: **Ribbon** (gloss + bookmark). "Gloss", bir metindeki kelimenin kenar boşluğuna yazılan açıklamasıdır.
 > Bundle id önerisi: `com.<senin-alanın>.ribbon`. Xcode target ve modül adı: `Ribbon`.
 > Bu dosya, uygulamayı sıfırdan yazacak geliştiriciye (insan veya agent) yazıldı.
-> Örnek sayfa: `fixtures/on-the-edge-p2.png` (Nate Silver, *On the Edge*, Kindle for Mac, sayfa 2).
+> Örnek sayfa: `fixtures/sample-page.png`. Kindle for Mac görünümünde, metni bu proje için yazılmış sahte bir sayfa. `tools/make-fixtures.swift` üretir. (İlk sürümde gerçek bir kitap sayfası kullanılıyordu; telif sebebiyle değiştirildi.)
 
 ---
 
@@ -98,7 +98,7 @@ Cevapları Claude üretir. Claude'a kullanıcının **kendi Claude aboneliği** 
 - Her `VNRecognizedTextObservation` bir satırdır. Satırı kelimelere böl. Her kelime için `boundingBox(for: range)` al.
 - Çıktı: `PageModel { words: [Word], lines: [Line], textBlockRect, fullText, hash }`.
   - `Word { index, text, normalized, rect (ekran koordinatı, AppKit), lineIndex }`.
-- Üst başlık ("ON THE EDGE") ve alt bilgi satırlarını ("Page 2 of 560", "mins left") ayır. Başlık → kitap adı. Alt bilgi → sayfa numarası. Ana metin bloğu = geri kalan satırlar.
+- Üst başlık ("THE LONG BET") ve alt bilgi satırlarını ("Page 2 of 560", "mins left") ayır. Başlık → kitap adı. Alt bilgi → sayfa numarası. Ana metin bloğu = geri kalan satırlar.
 
 **Koordinat dönüşümü (ilk hata kaynağı burası)**
 - Vision kutuları normalize edilmiştir (0–1) ve orijini **sol alttadır**.
@@ -284,7 +284,7 @@ Ribbon/
 │  ├─ Storage/        Cache.swift, Settings.swift
 │  └─ Onboarding/     PermissionsView.swift
 ├─ RibbonTests/
-│  ├─ fixtures/on-the-edge-p2.png
+│  ├─ fixtures/sample-page.png
 │  ├─ OCRServiceTests.swift      (fixture → beklenen kelimeler/kutular)
 │  ├─ LocalMatcherTests.swift
 │  ├─ QuestionParserTests.swift
@@ -321,7 +321,7 @@ Ribbon/
 
 ---
 
-## 10. Kabul testleri (`fixtures/on-the-edge-p2.png` üzerinde)
+## 10. Kabul testleri (`fixtures/sample-page.png` üzerinde)
 
 | Soru | Altı çizilecek ifade | kind | Ek |
 |---|---|---|---|

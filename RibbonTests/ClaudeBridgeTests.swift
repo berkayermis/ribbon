@@ -28,7 +28,7 @@ final class ClaudeBridgeTests: XCTestCase {
 
     func testPromptHasNumberedBodyLinesOnly() {
         let prompt = Prompts.question("What is DraftKings?", page: OCRServiceTests.page)
-        XCTAssertTrue(prompt.contains("1| more and more money."))
+        XCTAssertTrue(prompt.contains("1| more time at the tables"))
         XCTAssertTrue(prompt.contains("Page: 2"))
         XCTAssertFalse(prompt.contains("Page 2 of 560"), "alt bilgi gönderilmez")
         XCTAssertFalse(SensitiveTextScanner.containsSensitive(prompt))

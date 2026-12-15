@@ -1,7 +1,7 @@
 import XCTest
 @testable import Ribbon
 
-/// PLAN §10 kabul testleri (alt çizgi kısmı), fixtures/on-the-edge-p2.png üzerinde.
+/// PLAN §10 kabul testleri (alt çizgi kısmı), fixtures/sample-page.png üzerinde.
 final class LocalMatcherTests: XCTestCase {
     let page = OCRServiceTests.page
 
